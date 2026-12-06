@@ -6,31 +6,187 @@ struct ProgressOverviewView: View {
     @Query(sort: \WorkoutSession.startDate) private var sessions: [WorkoutSession]
     @Query(sort: \BodyMeasurement.date) private var measurements: [BodyMeasurement]
 
-    private var totalVolume: Double { sessions.reduce(0) { $0 + $1.volume } }
+    @State private var range: BodyMapRange = .week
+    @State private var selectedMuscle: Muscle?
+
+    private var model: ProgressViewModel { ProgressViewModel(now: AppClock.now, sessions: sessions) }
 
     var body: some View {
+        let model = model
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.l) {
+                    volumeCard(model)
+
                     HStack(spacing: Spacing.s) {
-                        StatTile(icon: "flame.fill", title: "Trainings", value: "\(sessions.count)", tint: Theme.streak)
-                        StatTile(icon: "scalemass.fill", title: "Gesamtvolumen", value: Fmt.volume(totalVolume), tint: Theme.accent)
+                        StatTile(icon: "flame.fill", title: "Trainings", value: "\(model.sessionsCount)", tint: Theme.streak)
+                        StatTile(icon: "scalemass.fill", title: "Gesamtvolumen", value: Fmt.volume(model.totalVolume), tint: Theme.accent)
                     }
 
+                    bodyMapCard(model)
+                    muscleListCard(model)
                     weightCard
-
-                    EmptyStateView(
-                        icon: "figure.arms.open",
-                        title: "Deine Körperkarte",
-                        message: "Bald siehst du hier, welche Muskeln du diese Woche und insgesamt trainiert hast – Region für Region."
-                    )
                 }
                 .padding(.horizontal, Spacing.screen)
-                .padding(.bottom, Spacing.xxl)
+                .padding(.bottom, Spacing.l)
             }
             .screenBackground()
+            .floatingTabBarInset()
             .navigationTitle("Fortschritt")
         }
+    }
+
+    // MARK: Volumen
+
+    private func volumeCard(_ model: ProgressViewModel) -> some View {
+        let volumes = model.weeklyVolumes()
+        let previous = volumes.dropLast().last ?? 0
+        let current = volumes.last ?? 0
+        return BigStatBars(
+            overline: "Volumen diese Woche",
+            value: Fmt.volume(current),
+            caption: previous > 0 ? "Vorwoche: \(Fmt.volume(previous))" : "Gewicht × Wiederholungen",
+            bars: volumes,
+            barLabels: model.weekLabels()
+        )
+        .card()
+    }
+
+    // MARK: Körperkarte
+
+    private func bodyMapCard(_ model: ProgressViewModel) -> some View {
+        let hint = range == .week ? model.neglectedHint : nil
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack {
+                SectionHeader(title: "Körperkarte")
+                Spacer()
+                Picker("Zeitraum", selection: $range.animation(.snappy)) {
+                    ForEach(BodyMapRange.allCases) { range in
+                        Text(range.title).tag(range)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 160)
+            }
+
+            BodyMapPair(
+                intensity: model.intensity(for: range),
+                pulsing: hint.map { Set([$0.muscle]) } ?? [],
+                showsLabels: true
+            ) { muscle in
+                withAnimation(.snappy) { selectedMuscle = selectedMuscle == muscle ? nil : muscle }
+            }
+            .frame(height: 300)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, Spacing.s)
+
+            legend
+
+            if let muscle = selectedMuscle {
+                selectedMuscleRow(muscle, model: model)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            } else {
+                Text("Tippe auf einen Muskel für Details.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textTertiary)
+            }
+
+            if let hint {
+                Label(hint.text, systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .symbolRenderingMode(.multicolor)
+                    .padding(Spacing.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
+                            .fill(Theme.recoveryMid.opacity(0.14))
+                    )
+            }
+        }
+        .card()
+    }
+
+    private var legend: some View {
+        HStack(spacing: Spacing.s) {
+            Text(range == .week ? "0 Sätze" : "Neu")
+            LinearGradient(
+                colors: [Theme.muscleIdle, Theme.accentFill.opacity(0.45), Theme.accentFill],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(height: 6)
+            .clipShape(Capsule())
+            Text(range == .week ? "10+ Sätze" : "Level 50")
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(Theme.textTertiary)
+    }
+
+    private func selectedMuscleRow(_ muscle: Muscle, model: ProgressViewModel) -> some View {
+        let weekly = model.weeklySets[muscle] ?? 0
+        let total = model.totalSets[muscle] ?? 0
+        return HStack(spacing: Spacing.m) {
+            BodyThumbnail(primary: [muscle])
+                .padding(.vertical, 4)
+                .frame(width: 52, height: 52)
+                .background(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(Theme.cardRaised))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(muscle.title)
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("\(Fmt.number(weekly, digits: weekly == weekly.rounded() ? 0 : 1)) Sätze in 7 Tagen · \(Fmt.number(total)) gesamt")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+            VStack(spacing: 0) {
+                Text("\(MuscleStats.muscleLevel(totalSets: total))")
+                    .font(.number(22, weight: .heavy))
+                    .foregroundStyle(Theme.accent)
+                Text("Level")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+        }
+        .padding(Spacing.m)
+        .background(RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous).fill(Theme.cardRaised.opacity(0.6)))
+    }
+
+    // MARK: Muskelliste
+
+    private func muscleListCard(_ model: ProgressViewModel) -> some View {
+        let rows = model.rows(for: range)
+        let top = Array(rows.prefix(6))
+        let maxValue = max(top.map { range == .week ? $0.weeklySets : $0.totalSets }.max() ?? 1, 1)
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            SectionHeader(title: range == .week ? "Meiste Sätze (7 Tage)" : "Stärkste Muskeln")
+            if top.allSatisfy({ (range == .week ? $0.weeklySets : $0.totalSets) == 0 }) {
+                EmptyStateView(
+                    icon: "figure.strengthtraining.traditional",
+                    title: "Noch keine Sätze",
+                    message: "Schließ dein erstes Training ab – dann füllt sich die Liste."
+                )
+            } else {
+                ForEach(top) { row in
+                    let value = range == .week ? row.weeklySets : row.totalSets
+                    VStack(alignment: .leading, spacing: Spacing.xs + 2) {
+                        HStack {
+                            Text(row.muscle.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Spacer()
+                            Text(range == .week ? "\(Fmt.number(value, digits: value == value.rounded() ? 0 : 1)) Sätze" : "Lvl \(row.level)")
+                                .font(.number(14, weight: .semibold))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        ProgressBar(progress: value / maxValue, color: Theme.accentFill, height: 6)
+                    }
+                }
+            }
+        }
+        .card()
     }
 
     @ViewBuilder

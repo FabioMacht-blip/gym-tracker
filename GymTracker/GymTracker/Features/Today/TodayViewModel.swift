@@ -27,6 +27,11 @@ struct TodayViewModel {
 
     var dateLine: String { Fmt.weekdayDayMonth(now) }
 
+    var displayName: String {
+        let name = profile?.name.trimmingCharacters(in: .whitespaces) ?? ""
+        return name.isEmpty ? "Athlet" : name
+    }
+
     var todayWeekday: Int { calendar.isoWeekday(of: now) }
 
     var todayPlanDay: PlanDay? { activePlan?.day(forWeekday: todayWeekday) }
@@ -66,6 +71,57 @@ struct TodayViewModel {
     }
 
     var workoutsThisWeek: Int { weekDays.filter { $0.state == .done }.count }
+
+    // MARK: Monat & Wochenverlauf
+
+    /// Monatsname, z. B. „Dezember“.
+    var monthName: String { now.formatted(.dateTime.month(.wide).locale(Fmt.locale)) }
+
+    var workoutsThisMonth: Int {
+        sessions.filter { calendar.isDate($0.startDate, equalTo: now, toGranularity: .month) && $0.startDate <= now }.count
+    }
+
+    /// Trainings pro Woche, älteste zuerst; die letzte Zahl ist die laufende Woche.
+    func weeklyWorkoutCounts(weeks: Int = 6) -> [Int] {
+        let currentStart = calendar.startOfWeek(for: now)
+        return (0..<weeks).reversed().map { offset in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -offset, to: currentStart),
+                  let end = calendar.date(byAdding: .day, value: 7, to: start) else { return 0 }
+            return sessions.filter { $0.startDate >= start && $0.startDate < end && $0.startDate <= now }.count
+        }
+    }
+
+    /// Kalenderwochen-Nummern passend zu `weeklyWorkoutCounts`.
+    func weekNumbers(weeks: Int = 6) -> [Int] {
+        let currentStart = calendar.startOfWeek(for: now)
+        return (0..<weeks).reversed().map { offset in
+            let start = calendar.date(byAdding: .weekOfYear, value: -offset, to: currentStart) ?? currentStart
+            return calendar.component(.weekOfYear, from: start)
+        }
+    }
+
+    /// Durchschnitt der abgeschlossenen Wochen (ohne die laufende).
+    func averagePerWeek(weeks: Int = 6) -> Double {
+        let finished = weeklyWorkoutCounts(weeks: weeks).dropLast()
+        guard !finished.isEmpty else { return 0 }
+        return Double(finished.reduce(0, +)) / Double(finished.count)
+    }
+
+    // MARK: Heutige Muskeln
+
+    /// Leuchtstärke für die Körperfigur: primäre Muskeln voll, sekundäre gedimmt.
+    var todayMuscleIntensity: [Muscle: Double] {
+        var map: [Muscle: Double] = [:]
+        for planned in todayPlanDay?.sortedExercises ?? [] {
+            for muscle in planned.exercise?.secondaryMuscles ?? [] where map[muscle] == nil {
+                map[muscle] = 0.45
+            }
+            for muscle in planned.exercise?.primaryMuscles ?? [] {
+                map[muscle] = 1
+            }
+        }
+        return map
+    }
 
     // MARK: Level & Motivation
 

@@ -42,18 +42,25 @@ enum Theme {
     static let textTertiary = Color(light: 0xA3A7B2, dark: 0x5E5E6E)
 
     // Akzente
-    /// Elektrisches Grün: Aktion, Fortschritt, aktive Muskeln.
-    static let accent = Color(light: 0x00B35A, dark: 0x3DFF8F)
+    /// Neon-Lime: Aktion, Fortschritt, aktive Muskeln. Für Text und Symbole.
+    static let accent = Color(light: 0x4F8A00, dark: 0xC6FF3D)
+    /// Lime für Flächen (Buttons, Muskeln) – auch im Hellmodus leuchtend.
+    static let accentFill = Color(light: 0xA8E61E, dark: 0xC6FF3D)
     /// Text auf Akzent-Flächen.
-    static let onAccent = Color(hex: 0x04210F)
+    static let onAccent = Color(hex: 0x0B0B0F)
     /// Warmes Orange: Streaks und Feuer.
     static let streak = Color(light: 0xF26A1B, dark: 0xFF8A3D)
+
+    // Körperfigur
+    static let bodyBase = Color(light: 0xDADDE4, dark: 0x22222B)
+    static let muscleIdle = Color(light: 0xC4C8D1, dark: 0x343441)
+    static let bodySeam = Color(light: 0xF2F3F6, dark: 0x0B0B0F)
 
     // Makros – überall identisch
     static let protein = Color(light: 0x3D6BFF, dark: 0x5B82FF)
     static let carbs = Color(light: 0xE5A800, dark: 0xFFD23F)
     static let fat = Color(light: 0xE5468A, dark: 0xFF5FA2)
-    static let calories = accent
+    static let calories = Color(light: 0xE5482E, dark: 0xFF5A3C)
     static let water = Color(light: 0x0AA5D8, dark: 0x3FD4FF)
 
     // Erholung

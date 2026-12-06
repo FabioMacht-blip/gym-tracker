@@ -57,25 +57,31 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Design-Regeln
 
-- Farben nur aus `Theme` (dunkler Grund #0B0B0F, Karten #16161D, Akzent #3DFF8F, Streak #FF8A3D, Gold für PRs;
+- Farben nur aus `Theme` (dunkler Grund #0B0B0F, Karten #16161D, Akzent Lime #C6FF3D (`accent` für Text/Icons, `accentFill` für Flächen), Streak #FF8A3D, Gold für PRs;
   Protein blau, Kohlenhydrate gelb, Fett pink – überall identisch).
 - Zahlen: `Font.number(_:)` (SF Pro Rounded, monospaced). Titel: `.screenTitle`, `.cardTitle`.
 - Karten über `.card()`, aktive Elemente mit `.card(glow: Theme.accent)`.
 - Tippflächen ≥ 56 pt (`Metrics.minTap`), Haupt-Buttons `.buttonStyle(.primary)`.
 - Jede Aktion bekommt Animation + Haptik (`Haptics`). Alle Animationen respektieren „Bewegung reduzieren“.
 - Leere Zustände immer mit `EmptyStateView` (Symbol + Text + nächster Schritt).
+- Stil-Vorbild (vom Nutzer gewünscht): dunkel + Neon-Lime, leuchtende Körperfigur (`BodyFigure`/`BodyMapPair`,
+  eigene Zeichnung in `Components/BodyMap.swift`), Muskelgruppen-Kreise, Übungs-Vorschaubilder (`BodyThumbnail`),
+  große Zahlen mit Balken (`BigStatBars`), schwebende Tab-Leiste mit „+“ (`App/FloatingTabBar.swift`).
+- Tab-Inhalte brauchen `.floatingTabBarInset()`, sonst verschwindet der untere Teil unter der Leiste.
+- Profil ist kein Tab-Knopf mehr, sondern wird über den Avatar im Dashboard geöffnet.
 - Dark Mode ist Standard, Light Mode muss sauber aussehen.
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase`,
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell` (schnell = „+“-Blatt offen),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
 
 1. ✅ Grundgerüst: XcodeGen-Projekt, SwiftData-Modelle, Tabs, CI
 2. ✅ Design-System + Showcase (wartet auf Freigabe)
-3. Körperkarte (17 Regionen, Live/Session/Woche/Gesamt, Detailseite)
+3. Körperkarte (17 Regionen, Live/Session/Woche/Gesamt, Detailseite) – teilweise: Figur, Woche/Gesamt-Heatmap,
+   Muskel-Tippen, Vernachlässigt-Hinweis; offen: Detailseite, Erholungsstatus, Live/Session
 4. Training: Übungsbibliothek (~80), Plan-Editor, Live-Training, Pausentimer, Zusammenfassung, Verlauf, Standardplan
 5. Health-Brücke per Kurzbefehl (Schritte, Puls, Schlaf, Ruhepuls, HRV, Gewicht; HF/kcal ans Training hängen)
 6. ~~Watch-App~~ entfällt (siehe oben)

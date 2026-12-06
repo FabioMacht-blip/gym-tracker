@@ -4,6 +4,9 @@ import SwiftUI
 struct TrainingView: View {
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var activePlans: [WorkoutPlan]
     @Query(sort: \WorkoutSession.startDate, order: .reverse) private var sessions: [WorkoutSession]
+    @Query(sort: \Exercise.name) private var exercises: [Exercise]
+
+    @State private var focus: MuscleGroup?
 
     private var todayWeekday: Int { Calendar.gym.isoWeekday(of: AppClock.now) }
 
@@ -11,11 +14,13 @@ struct TrainingView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.l) {
+                    focusPicker
                     if let plan = activePlans.first {
                         planHeader(plan)
                         ForEach(plan.sortedDays) { day in
                             dayCard(day)
                         }
+                        libraryCard
                         historyCard
                     } else {
                         EmptyStateView(
@@ -26,9 +31,10 @@ struct TrainingView: View {
                     }
                 }
                 .padding(.horizontal, Spacing.screen)
-                .padding(.bottom, Spacing.xxl)
+                .padding(.bottom, Spacing.l)
             }
             .screenBackground()
+            .floatingTabBarInset()
             .navigationTitle("Training")
         }
     }
@@ -69,18 +75,90 @@ struct TrainingView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             ForEach(day.sortedExercises) { planned in
-                HStack {
-                    Text(planned.exercise?.name ?? "Übung")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textPrimary)
-                    Spacer()
-                    Text("\(planned.targetSets) × \(planned.repRangeText)")
-                        .font(.number(14, weight: .semibold))
-                        .foregroundStyle(Theme.textSecondary)
-                }
+                ExerciseRow(planned: planned)
+                    .opacity(matchesFocus(planned.exercise) ? 1 : 0.35)
             }
         }
         .card(glow: isToday ? Theme.accent : nil)
+        .animation(.snappy, value: focus)
+    }
+
+    // MARK: Fokus
+
+    private func matchesFocus(_ exercise: Exercise?) -> Bool {
+        guard let focus else { return true }
+        let muscles = exercise?.primaryMuscles ?? []
+        return muscles.contains { focus.muscles.contains($0) }
+    }
+
+    private var focusPicker: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack {
+                SectionHeader(title: "Fokus")
+                Spacer()
+                if focus != nil {
+                    Button("Alle zeigen") {
+                        Haptics.selection()
+                        withAnimation(.snappy) { focus = nil }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                }
+            }
+            .padding(.horizontal, Spacing.xs)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.m) {
+                    ForEach(MuscleGroup.allCases) { group in
+                        Button {
+                            Haptics.selection()
+                            withAnimation(.snappy) { focus = focus == group ? nil : group }
+                        } label: {
+                            MuscleGroupCircle(group: group, isSelected: focus == group)
+                        }
+                        .buttonStyle(PressScaleStyle())
+                    }
+                }
+                .padding(.horizontal, Spacing.xs)
+                .padding(.vertical, Spacing.s)
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    // MARK: Übungen
+
+    private var filteredExercises: [Exercise] {
+        exercises.filter { matchesFocus($0) }
+    }
+
+    private var libraryCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack {
+                SectionHeader(title: focus.map { "Übungen · \($0.title)" } ?? "Übungen")
+                Spacer()
+                Text("\(filteredExercises.count)")
+                    .font(.number(15, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if filteredExercises.isEmpty {
+                EmptyStateView(
+                    icon: "dumbbell",
+                    title: "Keine Übungen",
+                    message: "Für diese Muskelgruppe gibt es noch keine Übung. Die große Übungsbibliothek kommt mit dem nächsten Update."
+                )
+            }
+            ForEach(filteredExercises) { exercise in
+                ExerciseRow(
+                    name: exercise.name,
+                    primary: exercise.primaryMuscles,
+                    secondary: exercise.secondaryMuscles,
+                    detail: exercise.primaryMuscles.map(\.title).joined(separator: ", "),
+                    trailing: nil
+                )
+            }
+        }
+        .card()
+        .animation(.snappy, value: focus)
     }
 
     private var historyCard: some View {

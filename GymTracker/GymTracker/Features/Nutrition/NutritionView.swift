@@ -51,9 +51,10 @@ struct NutritionView: View {
                     }
                 }
                 .padding(.horizontal, Spacing.screen)
-                .padding(.bottom, Spacing.xxl)
+                .padding(.bottom, Spacing.l)
             }
             .screenBackground()
+            .floatingTabBarInset()
             .navigationTitle("Ernährung")
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
         }

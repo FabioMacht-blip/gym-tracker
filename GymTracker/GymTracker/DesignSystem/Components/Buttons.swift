@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Großer Haupt-Button in Akzentfarbe mit Glow und Druck-Animation.
 struct PrimaryButtonStyle: ButtonStyle {
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.accentFill
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

@@ -35,6 +35,7 @@ struct ProfileView: View {
             }
             .scrollContentBackground(.hidden)
             .screenBackground()
+            .floatingTabBarInset()
             .navigationTitle("Profil")
         }
     }

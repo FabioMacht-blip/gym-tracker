@@ -9,6 +9,7 @@ struct ShowcaseView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 colors
+                bodyMap
                 typography
                 buttons
                 rings
@@ -27,6 +28,7 @@ struct ShowcaseView: View {
             .padding(.bottom, Spacing.xxl)
         }
         .screenBackground()
+        .floatingTabBarInset()
         .navigationTitle("Showcase")
     }
 
@@ -59,6 +61,32 @@ struct ShowcaseView: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Theme.textSecondary)
         }
+    }
+
+    // MARK: Körperkarte
+
+    private var bodyMap: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            SectionHeader(title: "Körperkarte")
+            BodyMapPair(
+                intensity: [.chest: 1, .frontDelts: 0.7, .triceps: 0.55, .abs: 0.3, .lats: 0.85, .biceps: 0.45, .quads: 0.25, .glutes: 0.6],
+                pulsing: [.hamstrings],
+                showsLabels: true
+            )
+            .frame(height: 260)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.m) {
+                    ForEach(MuscleGroup.allCases) { group in
+                        MuscleGroupCircle(group: group, isSelected: group == .back)
+                    }
+                }
+                .padding(.vertical, Spacing.xs)
+            }
+            ExerciseRow(name: "Bankdrücken", primary: [.chest], secondary: [.frontDelts, .triceps], detail: "Brust", trailing: "4 × 6–8")
+            ExerciseRow(name: "Kniebeuge", primary: [.quads, .glutes], secondary: [.adductors], detail: "Quadrizeps, Gesäß", trailing: "4 × 5")
+            BigStatBars(overline: "Trainings im Monat", value: "12", caption: "Ø 3,5 pro Woche", bars: [2, 3, 4, 3, 4, 2], barLabels: ["KW45", "KW46", "KW47", "KW48", "KW49", "KW50"])
+        }
+        .card()
     }
 
     // MARK: Typografie

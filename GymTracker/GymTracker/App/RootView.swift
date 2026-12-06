@@ -21,24 +21,27 @@ enum AppTab: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .today: "sun.max.fill"
+        case .today: "house.fill"
         case .training: "dumbbell.fill"
         case .nutrition: "fork.knife"
-        case .progress: "chart.line.uptrend.xyaxis"
+        case .progress: "chart.bar.fill"
         case .profile: "person.crop.circle.fill"
         }
     }
 }
 
-/// Einstieg der App. Über das Launch-Argument `-initialTab <name>` (heute, training, …, showcase)
+/// Einstieg der App mit schwebender Tab-Leiste. Das Profil öffnet sich über den Avatar im Dashboard.
+/// Über das Launch-Argument `-initialTab <name>` (heute, training, …, showcase, schnell)
 /// lässt sich für Screenshots direkt ein Bildschirm öffnen.
 struct RootView: View {
     @State private var selection: AppTab
+    @State private var showsQuickAdd: Bool
     private let showcaseOnly: Bool
 
     init() {
         let initial = UserDefaults.standard.string(forKey: "initialTab") ?? ""
         _selection = State(initialValue: AppTab(rawValue: initial) ?? .today)
+        _showsQuickAdd = State(initialValue: initial == "schnell")
         showcaseOnly = initial == "showcase"
     }
 
@@ -47,27 +50,43 @@ struct RootView: View {
             NavigationStack { ShowcaseView() }
         } else {
             TabView(selection: $selection) {
-                TodayView(onStartWorkout: { selection = .training })
-                    .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.icon) }
-                    .tag(AppTab.today)
+                TodayView(
+                    onStartWorkout: { selection = .training },
+                    onOpenProfile: { selection = .profile }
+                )
+                .tag(AppTab.today)
+                .toolbar(.hidden, for: .tabBar)
 
                 TrainingView()
-                    .tabItem { Label(AppTab.training.title, systemImage: AppTab.training.icon) }
                     .tag(AppTab.training)
+                    .toolbar(.hidden, for: .tabBar)
 
                 NutritionView()
-                    .tabItem { Label(AppTab.nutrition.title, systemImage: AppTab.nutrition.icon) }
                     .tag(AppTab.nutrition)
+                    .toolbar(.hidden, for: .tabBar)
 
                 ProgressOverviewView()
-                    .tabItem { Label(AppTab.progress.title, systemImage: AppTab.progress.icon) }
                     .tag(AppTab.progress)
+                    .toolbar(.hidden, for: .tabBar)
 
                 ProfileView()
-                    .tabItem { Label(AppTab.profile.title, systemImage: AppTab.profile.icon) }
                     .tag(AppTab.profile)
+                    .toolbar(.hidden, for: .tabBar)
             }
-            .onChange(of: selection) { _, _ in Haptics.selection() }
+            .overlay(alignment: .bottom) {
+                FloatingTabBar(selection: $selection) { showsQuickAdd = true }
+                    .padding(.bottom, Spacing.xs)
+            }
+            .ignoresSafeArea(.keyboard)
+            .sheet(isPresented: $showsQuickAdd) {
+                QuickAddSheet(
+                    onStartWorkout: { selection = .training },
+                    onLogMeal: { selection = .nutrition }
+                )
+                .presentationDetents([.height(470), .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(32)
+            }
         }
     }
 }

@@ -142,8 +142,8 @@ struct WeekStrip: View {
         ZStack {
             switch day.state {
             case .done:
-                Circle().fill(Theme.accent)
-                    .shadow(color: Theme.accent.opacity(0.5), radius: 6)
+                Circle().fill(Theme.accentFill)
+                    .shadow(color: Theme.accentFill.opacity(0.5), radius: 6)
                 Image(systemName: "checkmark")
                     .font(.system(size: 13, weight: .heavy))
                     .foregroundStyle(Theme.onAccent)

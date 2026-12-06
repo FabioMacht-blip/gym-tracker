@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TodayView: View {
     var onStartWorkout: () -> Void = {}
+    var onOpenProfile: () -> Void = {}
 
     @Environment(\.modelContext) private var context
     @Query private var profiles: [UserProfile]
@@ -33,15 +34,17 @@ struct TodayView: View {
                 VStack(spacing: Spacing.l) {
                     header(model)
                     heroCard(model)
+                    monthCard(model)
                     ringsCard(model)
                     healthCard
                     weekCard(model)
                     motivationCard(model)
                 }
                 .padding(.horizontal, Spacing.screen)
-                .padding(.bottom, Spacing.xxl)
+                .padding(.bottom, Spacing.l)
             }
             .screenBackground()
+            .floatingTabBarInset()
             .toolbar(.hidden, for: .navigationBar)
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
         }
@@ -50,14 +53,25 @@ struct TodayView: View {
     // MARK: Kopfzeile
 
     private func header(_ model: TodayViewModel) -> some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Overline(text: model.dateLine)
-                Text(model.greeting)
-                    .font(.screenTitle)
+        HStack(alignment: .center, spacing: Spacing.m) {
+            Button {
+                Haptics.tap()
+                onOpenProfile()
+            } label: {
+                AvatarView(name: model.displayName, size: 50)
+            }
+            .buttonStyle(PressScaleStyle())
+            .accessibilityLabel("Profil öffnen")
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Willkommen zurück,")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.textSecondary)
+                Text(model.displayName)
+                    .font(.system(size: 26, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.75)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             Spacer(minLength: Spacing.s)
             VStack(alignment: .trailing, spacing: Spacing.s) {
@@ -75,7 +89,8 @@ struct TodayView: View {
         if let day = model.todayPlanDay {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 HStack {
-                    Overline(text: model.hasTrainedToday ? "Heute erledigt" : "Heutiges Training", color: Theme.accent)
+                    Overline(text: model.hasTrainedToday ? "Heute erledigt" : "Heutiges Training · \(model.dateLine)", color: Theme.accent)
+                        .lineLimit(1)
                     Spacer()
                     Label("\(day.estimatedMinutes) min", systemImage: "clock")
                         .font(.caption.weight(.semibold))
@@ -88,28 +103,26 @@ struct TodayView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
 
+                BodyMapPair(intensity: model.todayMuscleIntensity, showsLabels: true)
+                    .frame(height: 230)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Spacing.s)
+
                 FlowLayout(spacing: Spacing.xs + 2) {
                     ForEach(day.targetMuscles) { muscle in
                         MuscleChip(muscle: muscle)
                     }
                 }
 
-                VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-                    ForEach(day.sortedExercises.prefix(4)) { planned in
-                        HStack {
-                            Text(planned.exercise?.name ?? "Übung")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(Theme.textPrimary)
-                            Spacer()
-                            Text("\(planned.targetSets) × \(planned.repRangeText)")
-                                .font(.number(14, weight: .semibold))
-                                .foregroundStyle(Theme.textSecondary)
-                        }
+                VStack(spacing: Spacing.s) {
+                    ForEach(day.sortedExercises.prefix(3)) { planned in
+                        ExerciseRow(planned: planned)
                     }
-                    if day.sortedExercises.count > 4 {
-                        Text("+ \(day.sortedExercises.count - 4) weitere")
+                    if day.sortedExercises.count > 3 {
+                        Text("+ \(day.sortedExercises.count - 3) weitere Übungen")
                             .font(.caption)
                             .foregroundStyle(Theme.textTertiary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .padding(.vertical, Spacing.xs)
@@ -125,7 +138,7 @@ struct TodayView: View {
             .card(padding: Spacing.l + 2, glow: Theme.accent)
         } else {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                Overline(text: "Ruhetag", color: Theme.water)
+                Overline(text: "Ruhetag · \(model.dateLine)", color: Theme.water)
                 Text("Erholung ist Training")
                     .font(.system(size: 28, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
@@ -141,6 +154,20 @@ struct TodayView: View {
             }
             .card(padding: Spacing.l + 2)
         }
+    }
+
+    // MARK: Monat
+
+    private func monthCard(_ model: TodayViewModel) -> some View {
+        let average = model.averagePerWeek()
+        return BigStatBars(
+            overline: "Trainings im \(model.monthName)",
+            value: "\(model.workoutsThisMonth)",
+            caption: average > 0 ? "Ø \(Fmt.number(average, digits: 1)) pro Woche" : "Leg los – jede Einheit zählt",
+            bars: model.weeklyWorkoutCounts().map(Double.init),
+            barLabels: model.weekNumbers().map { "KW\($0)" }
+        )
+        .card()
     }
 
     // MARK: Ringe
