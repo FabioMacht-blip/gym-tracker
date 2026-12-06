@@ -1,0 +1,73 @@
+name: GymTest
+options:
+  bundleIdPrefix: de.gymtracker
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  GymTest:
+    type: application
+    platform: iOS
+    sources: [iOS]
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleDisplayName: Gym Test
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSHealthShareUsageDescription: Die App liest Herzfrequenz, Schritte, Kalorien und Trainings aus Apple Health, um deinen Fortschritt anzuzeigen.
+        NSHealthUpdateUsageDescription: Die App speichert deine Krafttrainings in Apple Health, damit Aktivitätsringe und Fitness-App stimmen.
+    entitlements:
+      path: iOS/GymTest.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.gymtracker.test
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: GymTestWatch
+        embed: true
+        copy:
+          destination: productsDirectory
+          subpath: $(CONTENTS_FOLDER_PATH)/Watch
+
+  GymTestWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch]
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Gym Test
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: de.gymtracker.test
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: Die App liest deine Herzfrequenz und Kalorien während des Trainings.
+        NSHealthUpdateUsageDescription: Die App speichert deine Krafttrainings in Apple Health.
+    entitlements:
+      path: Watch/GymTestWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.gymtracker.test.watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+
+schemes:
+  GymTest:
+    build:
+      targets:
+        GymTest: all
+        GymTestWatch: all
