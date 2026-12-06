@@ -73,7 +73,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete test-app --yes --cleanup-tag || true
-          gh release create test-app GymTest.ipa \
+          gh release create test-app GymTest.ipa Sideload/healthkit.plist \
             --title "Test-App (Build ${{ github.run_number }})" \
             --notes "GymTest.ipa herunterladen und mit Sideloadly auf dem iPhone installieren. Anleitung: TestApp/README.md" \
             --target "${{ github.sha }}"
