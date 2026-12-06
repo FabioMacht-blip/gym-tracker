@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Macht Screenshots aller Hauptbildschirme im Simulator (mit Demo-Daten).
+# Aufruf: screenshots.sh <Pfad zur .app> <Simulator-UDID> <Ausgabeordner> <Präfix>
+set -euo pipefail
+
+APP="$1"
+UDID="$2"
+OUT="$3"
+PREFIX="$4"
+BUNDLE_ID="de.gymtracker.app"
+
+mkdir -p "$OUT"
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl install "$UDID" "$APP"
+
+shot() {
+  local name="$1"; shift
+  xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" \
+    -demoData -AppleLanguages "(de)" -AppleLocale de_DE "$@" >/dev/null
+  sleep 6
+  xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-${name}.png" >/dev/null
+  echo "Screenshot: ${PREFIX}-${name}.png"
+}
+
+shot 01-heute           -initialTab heute -appearance dark
+shot 02-heute-unten     -initialTab heute -appearance dark -scrollToBottom YES
+shot 03-training        -initialTab training -appearance dark
+shot 04-ernaehrung      -initialTab ernaehrung -appearance dark
+shot 05-fortschritt     -initialTab fortschritt -appearance dark
+shot 06-profil          -initialTab profil -appearance dark
+shot 07-showcase        -initialTab showcase -appearance dark
+shot 08-heute-hell      -initialTab heute -appearance light
+shot 09-showcase-hell   -initialTab showcase -appearance light
+
+xcrun simctl shutdown "$UDID" || true

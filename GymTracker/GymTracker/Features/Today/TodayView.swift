@@ -1,0 +1,239 @@
+import SwiftData
+import SwiftUI
+
+struct TodayView: View {
+    var onStartWorkout: () -> Void = {}
+
+    @Environment(\.modelContext) private var context
+    @Query private var profiles: [UserProfile]
+    @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var activePlans: [WorkoutPlan]
+    @Query(sort: \WorkoutSession.startDate, order: .reverse) private var sessions: [WorkoutSession]
+    @Query(sort: \MealEntry.date, order: .reverse) private var meals: [MealEntry]
+    @Query(sort: \WaterEntry.date, order: .reverse) private var water: [WaterEntry]
+    @Query private var xpEvents: [XPEvent]
+    @Query private var streaks: [Streak]
+
+    private var model: TodayViewModel {
+        TodayViewModel(
+            now: AppClock.now,
+            profile: profiles.first,
+            activePlan: activePlans.first,
+            sessions: sessions,
+            meals: meals,
+            water: water,
+            xpTotal: xpEvents.reduce(0) { $0 + $1.points },
+            weekStreak: streaks.first { $0.type == .week }?.current ?? 0
+        )
+    }
+
+    var body: some View {
+        let model = model
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: Spacing.l) {
+                    header(model)
+                    heroCard(model)
+                    ringsCard(model)
+                    healthCard
+                    weekCard(model)
+                    motivationCard(model)
+                }
+                .padding(.horizontal, Spacing.screen)
+                .padding(.bottom, Spacing.xxl)
+            }
+            .screenBackground()
+            .toolbar(.hidden, for: .navigationBar)
+            .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
+        }
+    }
+
+    // MARK: Kopfzeile
+
+    private func header(_ model: TodayViewModel) -> some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Overline(text: model.dateLine)
+                Text(model.greeting)
+                    .font(.screenTitle)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+            }
+            Spacer(minLength: Spacing.s)
+            VStack(alignment: .trailing, spacing: Spacing.s) {
+                StreakFlame(count: model.weekStreak, size: 22)
+                LevelBadge(level: model.level, progress: model.levelProgress, compact: true)
+            }
+        }
+        .padding(.top, Spacing.s)
+    }
+
+    // MARK: Hero
+
+    @ViewBuilder
+    private func heroCard(_ model: TodayViewModel) -> some View {
+        if let day = model.todayPlanDay {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                HStack {
+                    Overline(text: model.hasTrainedToday ? "Heute erledigt" : "Heutiges Training", color: Theme.accent)
+                    Spacer()
+                    Label("\(day.estimatedMinutes) min", systemImage: "clock")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Text(day.name)
+                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("\(day.sortedExercises.count) Übungen · \(day.totalSets) Sätze")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+
+                FlowLayout(spacing: Spacing.xs + 2) {
+                    ForEach(day.targetMuscles) { muscle in
+                        MuscleChip(muscle: muscle)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: Spacing.xs + 2) {
+                    ForEach(day.sortedExercises.prefix(4)) { planned in
+                        HStack {
+                            Text(planned.exercise?.name ?? "Übung")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(Theme.textPrimary)
+                            Spacer()
+                            Text("\(planned.targetSets) × \(planned.repRangeText)")
+                                .font(.number(14, weight: .semibold))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    if day.sortedExercises.count > 4 {
+                        Text("+ \(day.sortedExercises.count - 4) weitere")
+                            .font(.caption)
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                }
+                .padding(.vertical, Spacing.xs)
+
+                Button {
+                    Haptics.success()
+                    onStartWorkout()
+                } label: {
+                    Label("Training starten", systemImage: "play.fill")
+                }
+                .buttonStyle(.primary)
+            }
+            .card(padding: Spacing.l + 2, glow: Theme.accent)
+        } else {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                Overline(text: "Ruhetag", color: Theme.water)
+                Text("Erholung ist Training")
+                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("Muskeln wachsen in der Pause. Trink genug, iss dein Protein und schlaf gut – morgen geht's weiter.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                Button {
+                    onStartWorkout()
+                } label: {
+                    Label("Trotzdem trainieren", systemImage: "dumbbell.fill")
+                }
+                .buttonStyle(.secondary)
+            }
+            .card(padding: Spacing.l + 2)
+        }
+    }
+
+    // MARK: Ringe
+
+    private func ringsCard(_ model: TodayViewModel) -> some View {
+        let profile = profiles.first
+        return VStack(alignment: .leading, spacing: Spacing.l) {
+            SectionHeader(title: "Ernährung heute")
+            RingStack(values: [
+                RingValue(title: "Kalorien", current: model.caloriesToday, goal: Double(profile?.calorieGoal ?? 2600), unit: "kcal", color: Theme.calories),
+                RingValue(title: "Protein", current: model.proteinToday, goal: Double(profile?.proteinGoal ?? 150), unit: "g", color: Theme.protein),
+                RingValue(title: "Wasser", current: Double(model.waterTodayMl) / 1000, goal: Double(profile?.waterGoalMl ?? 3000) / 1000, unit: "l", color: Theme.water)
+            ])
+            HStack(spacing: Spacing.s) {
+                Image(systemName: "drop.fill")
+                    .foregroundStyle(Theme.water)
+                Text("Wasser")
+                    .font(.label)
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer()
+                Button("+250 ml") { addWater(250) }
+                    .buttonStyle(.chip(Theme.water))
+                Button("+500 ml") { addWater(500) }
+                    .buttonStyle(.chip(Theme.water))
+            }
+        }
+        .card()
+    }
+
+    private func addWater(_ ml: Int) {
+        context.insert(WaterEntry(date: AppClock.now, milliliters: ml))
+        try? context.save()
+        Haptics.success()
+    }
+
+    // MARK: Health
+
+    private var healthCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            SectionHeader(title: "Watch & Health")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.s), GridItem(.flexible(), spacing: Spacing.s)], spacing: Spacing.s) {
+                StatTile(icon: "figure.walk", title: "Schritte", value: "–", tint: Theme.accent)
+                StatTile(icon: "bed.double.fill", title: "Schlaf letzte Nacht", value: "–", tint: Theme.protein)
+                StatTile(icon: "heart.fill", title: "Ruhepuls", value: "–", unit: "bpm", tint: Theme.recoveryStrained)
+                StatTile(icon: "waveform.path.ecg", title: "HRV", value: "–", unit: "ms", tint: Theme.fat)
+            }
+            Label("Die Werte kommen bald automatisch aus Apple Health (per Kurzbefehl).", systemImage: "info.circle")
+                .font(.caption)
+                .foregroundStyle(Theme.textTertiary)
+        }
+        .card()
+    }
+
+    // MARK: Woche
+
+    private func weekCard(_ model: TodayViewModel) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            HStack {
+                SectionHeader(title: "Diese Woche")
+                Spacer()
+                Text(model.weeklyGoalText)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            WeekStrip(days: model.weekDays)
+                .padding(.bottom, Spacing.xs)
+        }
+        .card()
+    }
+
+    // MARK: Motivation
+
+    private func motivationCard(_ model: TodayViewModel) -> some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: "medal.fill")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(Theme.goldGradient)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(Theme.gold.opacity(0.14)))
+            VStack(alignment: .leading, spacing: 2) {
+                Overline(text: "Nächstes Abzeichen", color: Theme.gold)
+                Text(model.nextMilestoneText)
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+            }
+            Spacer(minLength: 0)
+        }
+        .card()
+    }
+}
+
+#Preview {
+    TodayView()
+        .modelContainer(DataStore.preview)
+        .preferredColorScheme(.dark)
+}

@@ -1,0 +1,193 @@
+import Foundation
+import SwiftData
+
+/// Aktuelle Zeit der App. Im Demo-Modus (Screenshots, Previews) fest auf Donnerstag 10:15
+/// der laufenden Woche, damit die Bilder immer einen Trainingstag zeigen.
+enum AppClock {
+    static var now: Date {
+        DemoData.isEnabled ? demoNow : Date()
+    }
+
+    private static let demoNow: Date = {
+        let calendar = Calendar.gym
+        let monday = calendar.startOfWeek(for: Date())
+        let thursday = calendar.date(byAdding: .day, value: 3, to: monday) ?? Date()
+        return calendar.date(bySettingHour: 10, minute: 15, second: 0, of: thursday) ?? thursday
+    }()
+}
+
+enum DemoData {
+    /// Start mit Launch-Argument `-demoData` (nur Simulator-Screenshots) oder in SwiftUI-Previews.
+    static let isEnabled: Bool = {
+        let info = ProcessInfo.processInfo
+        return info.arguments.contains("-demoData") || info.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    }()
+
+    @MainActor
+    static func seed(into context: ModelContext) {
+        let calendar = Calendar.gym
+        let now = AppClock.now
+
+        // Profil
+        let profile = UserProfile()
+        profile.name = "Alex"
+        profile.heightCm = 182
+        profile.goal = .muscleGain
+        profile.calorieGoal = 2750
+        profile.proteinGoal = 160
+        profile.carbsGoal = 330
+        profile.fatGoal = 80
+        profile.waterGoalMl = 3000
+        profile.weeklyWorkoutGoal = 4
+        profile.hasCompletedOnboarding = true
+        context.insert(profile)
+
+        // Übungen
+        func exercise(_ key: String, _ name: String, _ equipment: Equipment, compound: Bool = true,
+                      primary: [Muscle], secondary: [Muscle] = []) -> Exercise {
+            let item = Exercise(key: key, name: name, equipment: equipment, isCompound: compound)
+            context.insert(item)
+            item.muscles = primary.map { ExerciseMuscle(muscle: $0, role: .primary) }
+                + secondary.map { ExerciseMuscle(muscle: $0, role: .secondary) }
+            return item
+        }
+
+        let bench = exercise("bench_press", "Bankdrücken", .barbell, primary: [.chest], secondary: [.frontDelts, .triceps])
+        let row = exercise("cable_row", "Rudern am Kabel", .cable, primary: [.lats, .traps], secondary: [.biceps, .rearDelts])
+        let ohp = exercise("db_shoulder_press", "Schulterdrücken Kurzhantel", .dumbbell, primary: [.frontDelts], secondary: [.sideDelts, .triceps])
+        let pulldown = exercise("lat_pulldown", "Latzug", .cable, primary: [.lats], secondary: [.biceps])
+        let lateral = exercise("lateral_raise", "Seitheben", .dumbbell, compound: false, primary: [.sideDelts])
+        let pushdown = exercise("triceps_pushdown", "Trizeps am Kabel", .cable, compound: false, primary: [.triceps])
+        let squat = exercise("squat", "Kniebeuge", .barbell, primary: [.quads, .glutes], secondary: [.adductors, .lowerBack])
+        let rdl = exercise("romanian_deadlift", "Rumänisches Kreuzheben", .barbell, primary: [.hamstrings, .glutes], secondary: [.lowerBack])
+        let legPress = exercise("leg_press", "Beinpresse", .machine, primary: [.quads], secondary: [.glutes])
+        let legCurl = exercise("leg_curl", "Beinbeuger", .machine, compound: false, primary: [.hamstrings])
+        let calfRaise = exercise("calf_raise", "Wadenheben", .machine, compound: false, primary: [.calves])
+        let incline = exercise("incline_db_press", "Schrägbankdrücken Kurzhantel", .dumbbell, primary: [.chest], secondary: [.frontDelts, .triceps])
+        let pullup = exercise("pull_up", "Klimmzüge", .bodyweight, primary: [.lats], secondary: [.biceps, .rearDelts])
+        let curl = exercise("biceps_curl", "Bizepscurls", .dumbbell, compound: false, primary: [.biceps], secondary: [.forearms])
+        let facePull = exercise("face_pull", "Face Pulls", .cable, compound: false, primary: [.rearDelts], secondary: [.traps])
+
+        // Plan
+        let plan = WorkoutPlan(name: "Ober-/Unterkörper", isActive: true)
+        context.insert(plan)
+        func day(_ name: String, _ weekdays: [Int], _ order: Int, _ items: [(Exercise, Int, Int, Int, Int)]) -> PlanDay {
+            let planDay = PlanDay(name: name, weekdays: weekdays, order: order)
+            planDay.exercises = items.enumerated().map { index, item in
+                PlannedExercise(exercise: item.0, targetSets: item.1, repMin: item.2, repMax: item.3, restSeconds: item.4, order: index)
+            }
+            return planDay
+        }
+        plan.days = [
+            day("Oberkörper A", [1], 0, [(bench, 3, 6, 8, 150), (row, 3, 8, 10, 120), (ohp, 3, 8, 10, 120), (pulldown, 3, 8, 12, 120), (lateral, 3, 12, 15, 60), (pushdown, 2, 10, 12, 60)]),
+            day("Unterkörper A", [2], 1, [(squat, 3, 6, 8, 150), (rdl, 3, 8, 10, 120), (legPress, 3, 10, 12, 120), (legCurl, 3, 10, 12, 90), (calfRaise, 3, 12, 15, 60)]),
+            day("Oberkörper B", [4], 2, [(incline, 3, 8, 10, 120), (pullup, 3, 6, 10, 120), (curl, 3, 10, 12, 60), (facePull, 2, 12, 15, 60), (lateral, 3, 12, 15, 60)]),
+            day("Unterkörper B", [5], 3, [(rdl, 3, 5, 5, 180), (legPress, 3, 8, 10, 90), (legCurl, 3, 10, 12, 90), (calfRaise, 3, 12, 15, 60)])
+        ]
+
+        // Trainings: diese Woche Mo + Di, davor 6 Wochen mit je 4 Trainings
+        let monday = calendar.startOfWeek(for: now)
+        var sessionDays: [(Date, PlanDay)] = []
+        let days = plan.sortedDays
+        for weekOffset in 1...6 {
+            guard let weekStart = calendar.date(byAdding: .weekOfYear, value: -weekOffset, to: monday) else { continue }
+            for planDay in days {
+                if let date = calendar.date(byAdding: .day, value: (planDay.weekdays.first ?? 1) - 1, to: weekStart) {
+                    sessionDays.append((date, planDay))
+                }
+            }
+        }
+        sessionDays.append((monday, days[0]))
+        if let tuesday = calendar.date(byAdding: .day, value: 1, to: monday) {
+            sessionDays.append((tuesday, days[1]))
+        }
+
+        for (index, entry) in sessionDays.enumerated() {
+            let start = calendar.date(bySettingHour: 18, minute: 5, second: 0, of: entry.0) ?? entry.0
+            let session = WorkoutSession(startDate: start, planDayName: entry.1.name)
+            session.endDate = start.addingTimeInterval(TimeInterval(entry.1.estimatedMinutes * 60))
+            session.averageHeartRate = 118 + Double(index % 7)
+            session.maxHeartRate = 162 + Double(index % 9)
+            session.activeCalories = 320 + Double(index * 7 % 90)
+            context.insert(session)
+            var sets: [SetEntry] = []
+            for planned in entry.1.sortedExercises {
+                let base = baseWeight(for: planned.exercise?.key ?? "") + Double(index) * 0.5
+                for number in 1...planned.targetSets {
+                    let set = SetEntry(exercise: planned.exercise, setNumber: number, weightKg: base, reps: planned.repMax - (number - 1))
+                    set.isDone = true
+                    set.completedAt = start
+                    sets.append(set)
+                }
+            }
+            session.sets = sets
+        }
+
+        // Ernährung heute
+        let oats = FoodItem(name: "Haferflocken", kcal: 372, protein: 13.5, carbs: 58.7, fat: 7)
+        let chicken = FoodItem(name: "Hähnchenbrust", kcal: 110, protein: 23, carbs: 0, fat: 1.5)
+        let rice = FoodItem(name: "Reis (gekocht)", kcal: 130, protein: 2.7, carbs: 28, fat: 0.3)
+        let skyr = FoodItem(name: "Skyr", kcal: 63, protein: 11, carbs: 4, fat: 0.2)
+        let banana = FoodItem(name: "Banane", kcal: 93, protein: 1.2, carbs: 20, fat: 0.2)
+        [oats, chicken, rice, skyr, banana].forEach { context.insert($0) }
+        oats.isFavorite = true
+        skyr.isFavorite = true
+        let today = calendar.startOfDay(for: now)
+        func at(_ hour: Int) -> Date { calendar.date(bySettingHour: hour, minute: 0, second: 0, of: today) ?? today }
+        context.insert(MealEntry(date: at(7), mealType: .breakfast, food: oats, grams: 90))
+        context.insert(MealEntry(date: at(7), mealType: .breakfast, food: skyr, grams: 250))
+        context.insert(MealEntry(date: at(7), mealType: .breakfast, food: banana, grams: 120))
+        context.insert(MealEntry(date: at(9), mealType: .snack, food: chicken, grams: 200))
+        context.insert(MealEntry(date: at(9), mealType: .snack, food: rice, grams: 250))
+        for hour in [7, 8, 9, 10] {
+            context.insert(WaterEntry(date: at(hour), milliliters: 375))
+        }
+
+        // Körper
+        for weekOffset in 0..<8 {
+            if let date = calendar.date(byAdding: .day, value: -7 * weekOffset, to: today) {
+                context.insert(BodyMeasurement(date: date, weightKg: 78.4 - Double(weekOffset) * 0.35))
+            }
+        }
+
+        // Motivation
+        let weekStreak = Streak(type: .week)
+        weekStreak.current = 6
+        weekStreak.best = 6
+        context.insert(weekStreak)
+        for type in StreakType.allCases where type != .week {
+            let streak = Streak(type: type)
+            streak.current = type == .protein ? 4 : 2
+            context.insert(streak)
+        }
+        context.insert(XPEvent(date: monday, source: .workout, points: 2300))
+
+        try? context.save()
+    }
+
+    private static func baseWeight(for key: String) -> Double {
+        switch key {
+        case "bench_press": 70
+        case "squat": 90
+        case "romanian_deadlift": 85
+        case "leg_press": 160
+        case "cable_row": 60
+        case "lat_pulldown": 60
+        case "db_shoulder_press": 22
+        case "incline_db_press": 26
+        case "leg_curl": 45
+        case "calf_raise": 80
+        case "pull_up": 0
+        case "biceps_curl": 14
+        case "lateral_raise": 10
+        case "face_pull": 20
+        case "triceps_pushdown": 25
+        default: 20
+        }
+    }
+}
+
+/// Steuerung für automatische Simulator-Screenshots (nur über Launch-Argumente).
+enum ScreenshotMode {
+    static let scrollToBottom = UserDefaults.standard.bool(forKey: "scrollToBottom")
+}

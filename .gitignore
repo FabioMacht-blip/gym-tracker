@@ -3,3 +3,7 @@ build/
 out/
 *.ipa
 .DS_Store
+build-sim/
+build-device/
+screenshots/
+test.log
