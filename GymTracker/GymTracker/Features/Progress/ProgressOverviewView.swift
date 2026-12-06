@@ -33,6 +33,7 @@ struct ProgressOverviewView: View {
             .screenBackground()
             .floatingTabBarInset()
             .navigationTitle("Fortschritt")
+            .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
         }
     }
 

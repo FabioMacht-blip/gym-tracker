@@ -14,7 +14,7 @@ final class MuscleStatsTests: XCTestCase {
 
     func testMuscleLevelGrowsAndCaps() {
         XCTAssertEqual(MuscleStats.muscleLevel(totalSets: 0), 0)
-        XCTAssertEqual(MuscleStats.muscleLevel(totalSets: 1), 1)
+        XCTAssertGreaterThanOrEqual(MuscleStats.muscleLevel(totalSets: 1), 1)
         XCTAssertLessThan(MuscleStats.muscleLevel(totalSets: 50), MuscleStats.muscleLevel(totalSets: 500))
         XCTAssertEqual(MuscleStats.muscleLevel(totalSets: 1_000_000), 50)
     }

@@ -89,7 +89,7 @@ struct TodayView: View {
         if let day = model.todayPlanDay {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 HStack {
-                    Overline(text: model.hasTrainedToday ? "Heute erledigt" : "Heutiges Training · \(model.dateLine)", color: Theme.accent)
+                    Overline(text: model.hasTrainedToday ? "Heute erledigt" : "Heutiges Training", color: Theme.accent)
                         .lineLimit(1)
                     Spacer()
                     Label("\(day.estimatedMinutes) min", systemImage: "clock")
