@@ -47,8 +47,10 @@ struct ProgressOverviewView: View {
                 }
             }
             if points.count >= 2 {
+                let lower = ((points.map(\.kg).min() ?? 0) - 1.5).rounded(.down)
+                let upper = ((points.map(\.kg).max() ?? 0) + 1.5).rounded(.up)
                 Chart(points) { point in
-                    AreaMark(x: .value("Datum", point.date), y: .value("kg", point.kg))
+                    AreaMark(x: .value("Datum", point.date), yStart: .value("kg", lower), yEnd: .value("kg", point.kg))
                         .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom))
                         .interpolationMethod(.catmullRom)
                     LineMark(x: .value("Datum", point.date), y: .value("kg", point.kg))
@@ -56,7 +58,7 @@ struct ProgressOverviewView: View {
                         .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                         .interpolationMethod(.catmullRom)
                 }
-                .chartYScale(domain: .automatic(includesZero: false))
+                .chartYScale(domain: lower...upper)
                 .chartXAxis {
                     AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
                         AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Fmt.locale))

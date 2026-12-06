@@ -87,6 +87,6 @@ struct TodayViewModel {
         let goal = profile?.weeklyWorkoutGoal ?? 4
         let done = workoutsThisWeek
         if done >= goal { return "Wochenziel erreicht – stark!" }
-        return "\(done) von \(goal) Trainings diese Woche"
+        return "\(done) von \(goal) geschafft"
     }
 }

@@ -152,7 +152,7 @@ struct TodayView: View {
             RingStack(values: [
                 RingValue(title: "Kalorien", current: model.caloriesToday, goal: Double(profile?.calorieGoal ?? 2600), unit: "kcal", color: Theme.calories),
                 RingValue(title: "Protein", current: model.proteinToday, goal: Double(profile?.proteinGoal ?? 150), unit: "g", color: Theme.protein),
-                RingValue(title: "Wasser", current: Double(model.waterTodayMl) / 1000, goal: Double(profile?.waterGoalMl ?? 3000) / 1000, unit: "l", color: Theme.water)
+                RingValue(title: "Wasser", current: Double(model.waterTodayMl) / 1000, goal: Double(profile?.waterGoalMl ?? 3000) / 1000, unit: "l", color: Theme.water, digits: 1)
             ])
             HStack(spacing: Spacing.s) {
                 Image(systemName: "drop.fill")

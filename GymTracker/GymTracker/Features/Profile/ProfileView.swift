@@ -55,7 +55,7 @@ private struct ProfileForm: View {
             TextField("Name", text: $profile.name)
             Picker("Ziel", selection: Binding(get: { profile.goal }, set: { profile.goal = $0 })) {
                 ForEach(FitnessGoal.allCases) { goal in
-                    Label(goal.title, systemImage: goal.icon).tag(goal)
+                    Text(goal.title).tag(goal)
                 }
             }
             Stepper("Trainings pro Woche: \(profile.weeklyWorkoutGoal)", value: $profile.weeklyWorkoutGoal, in: 1...7)

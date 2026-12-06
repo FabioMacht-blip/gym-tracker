@@ -108,7 +108,7 @@ struct ShowcaseView: View {
             RingStack(values: [
                 RingValue(title: "Kalorien", current: 1980, goal: 2750, unit: "kcal", color: Theme.calories),
                 RingValue(title: "Protein", current: 128, goal: 160, unit: "g", color: Theme.protein),
-                RingValue(title: "Wasser", current: 1.5, goal: 3, unit: "l", color: Theme.water)
+                RingValue(title: "Wasser", current: 1.5, goal: 3, unit: "l", color: Theme.water, digits: 1)
             ])
             MacroBar(title: "Protein", current: 128, goal: 160, color: Theme.protein)
             MacroBar(title: "Kohlenhydrate", current: 210, goal: 330, color: Theme.carbs)

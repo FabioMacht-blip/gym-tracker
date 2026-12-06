@@ -73,7 +73,7 @@ jobs:
             -scheme GymTracker \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.large }}" \
             -derivedDataPath build-sim 2>&1 | tee test.log | grep -E "Test Case .*(passed|failed)|error:|Executed" || true
-          grep -q "\*\* TEST SUCCEEDED \*\*" test.log
+          grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" test.log
 
       - name: Screenshots
         run: |

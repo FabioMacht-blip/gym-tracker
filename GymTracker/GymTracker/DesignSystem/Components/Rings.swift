@@ -64,6 +64,7 @@ struct RingValue: Identifiable {
     let goal: Double
     let unit: String
     let color: Color
+    var digits: Int = 0
 
     var progress: Double { goal > 0 ? current / goal : 0 }
 }
@@ -92,7 +93,7 @@ struct RingStack: View {
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
                         HStack(alignment: .firstTextBaseline, spacing: 3) {
-                            AnimatedNumber(value: value.current, font: .number(20))
+                            AnimatedNumber(value: value.current, digits: value.digits, font: .number(20))
                                 .foregroundStyle(value.color)
                             Text("/ \(Fmt.number(value.goal)) \(value.unit)")
                                 .font(.caption)
