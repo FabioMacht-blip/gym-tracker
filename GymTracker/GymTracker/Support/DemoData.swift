@@ -91,34 +91,41 @@ enum DemoData {
             day("Unterkörper B", [5], 3, [(rdl, 3, 5, 5, 180), (legPress, 3, 8, 10, 90), (legCurl, 3, 10, 12, 90), (calfRaise, 3, 12, 15, 60)])
         ]
 
-        // Trainings: diese Woche Mo + Di, davor 6 Wochen mit je 4 Trainings
+        // Trainings: diese Woche Mo + Di, davor 26 Wochen Verlauf
+        // (KW −12 nur 2 Trainings → ein Joker rettet die Serie; freitags oft früh morgens; ein Rekordtag).
         let monday = calendar.startOfWeek(for: now)
-        var sessionDays: [(Date, PlanDay)] = []
+        var sessionDays: [(date: Date, day: PlanDay, weeksAgo: Int)] = []
         let days = plan.sortedDays
-        for weekOffset in 1...6 {
+        for weekOffset in stride(from: 26, through: 1, by: -1) {
             guard let weekStart = calendar.date(byAdding: .weekOfYear, value: -weekOffset, to: monday) else { continue }
-            for planDay in days {
+            let planned = weekOffset == 12 ? Array(days.prefix(2)) : days
+            for planDay in planned {
                 if let date = calendar.date(byAdding: .day, value: (planDay.weekdays.first ?? 1) - 1, to: weekStart) {
-                    sessionDays.append((date, planDay))
+                    sessionDays.append((date, planDay, weekOffset))
                 }
             }
         }
-        sessionDays.append((monday, days[0]))
+        sessionDays.append((monday, days[0], 0))
         if let tuesday = calendar.date(byAdding: .day, value: 1, to: monday) {
-            sessionDays.append((tuesday, days[1]))
+            sessionDays.append((tuesday, days[1], 0))
         }
 
         for (index, entry) in sessionDays.enumerated() {
-            let start = calendar.date(bySettingHour: 18, minute: 5, second: 0, of: entry.0) ?? entry.0
-            let session = WorkoutSession(startDate: start, planDayName: entry.1.name)
-            session.endDate = start.addingTimeInterval(TimeInterval(entry.1.estimatedMinutes * 60))
+            let isFriday = calendar.isoWeekday(of: entry.date) == 5
+            let early = isFriday && entry.weeksAgo <= 8 && entry.weeksAgo > 0
+            let start = calendar.date(bySettingHour: early ? 6 : 18, minute: early ? 40 : 5, second: 0, of: entry.date) ?? entry.date
+            let session = WorkoutSession(startDate: start, planDayName: entry.day.name)
+            let minutes = entry.weeksAgo == 5 && index % 4 == 0 ? 95 : entry.day.estimatedMinutes
+            session.endDate = start.addingTimeInterval(TimeInterval(minutes * 60))
             session.averageHeartRate = 118 + Double(index % 7)
             session.maxHeartRate = 162 + Double(index % 9)
             session.activeCalories = 320 + Double(index * 7 % 90)
             context.insert(session)
+            let recordDay = entry.weeksAgo == 3 && index % 4 == 0
             var sets: [SetEntry] = []
-            for (order, planned) in entry.1.sortedExercises.enumerated() {
-                let base = baseWeight(for: planned.exercise?.key ?? "") + Double(index) * 0.5
+            for (order, planned) in entry.day.sortedExercises.enumerated() {
+                let progress = Double(26 - entry.weeksAgo) * 0.4
+                let base = max(baseWeight(for: planned.exercise?.key ?? "") - 6 + progress, 0)
                 for number in 1...planned.targetSets {
                     let set = SetEntry(exercise: planned.exercise, setNumber: number, weightKg: base, reps: planned.repMax - (number - 1))
                     set.isDone = true
@@ -127,6 +134,9 @@ enum DemoData {
                     set.targetRepMin = planned.repMin
                     set.targetRepMax = planned.repMax
                     set.restSeconds = planned.restSeconds
+                    if number == 1 && ((order == 0 && index % 2 == 1) || (recordDay && order < 3)) {
+                        set.isPersonalRecord = true
+                    }
                     sets.append(set)
                 }
             }
@@ -165,6 +175,17 @@ enum DemoData {
         context.insert(MealEntry(date: at(9), mealType: .snack, food: rice, grams: 250))
         for hour in [7, 8, 9, 10] {
             context.insert(WaterEntry(date: at(hour), milliliters: 375))
+        }
+        // Die letzten 9 Tage: Protein- und Wasserziel erreicht (für Serien-Abzeichen und Trends)
+        for dayOffset in 1...9 {
+            guard let day = calendar.date(byAdding: .day, value: -dayOffset, to: today),
+                  let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) else { continue }
+            context.insert(MealEntry(date: noon, mealType: .lunch, food: chicken, grams: 300))
+            context.insert(MealEntry(date: noon, mealType: .lunch, food: rice, grams: 300))
+            context.insert(MealEntry(date: noon, mealType: .breakfast, food: skyr, grams: 500))
+            context.insert(MealEntry(date: noon, mealType: .breakfast, food: oats, grams: 120))
+            context.insert(MealEntry(date: noon, mealType: .snack, food: protein, grams: 90))
+            context.insert(WaterEntry(date: noon, milliliters: 3000))
         }
 
         // Körper

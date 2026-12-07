@@ -15,10 +15,16 @@ struct TodayView: View {
     @Query(sort: \MealEntry.date, order: .reverse) private var meals: [MealEntry]
     @Query(sort: \WaterEntry.date, order: .reverse) private var water: [WaterEntry]
     @Query private var xpEvents: [XPEvent]
-    @Query private var streaks: [Streak]
     @State private var showsAddFood = false
+    @State private var celebrating: [Badge] = []
+    @State private var recap: MonthRecap?
+    @AppStorage(BadgeSeenStore.key) private var seenBadges = ""
 
-    private var model: TodayViewModel {
+    private var snapshot: MotivationSnapshot {
+        MotivationSnapshot(now: AppClock.now, sessions: sessions, profile: profiles.first, meals: meals, water: water)
+    }
+
+    private func makeModel(_ snapshot: MotivationSnapshot) -> TodayViewModel {
         TodayViewModel(
             now: AppClock.now,
             profile: profiles.first,
@@ -26,27 +32,70 @@ struct TodayView: View {
             sessions: sessions,
             meals: meals,
             water: water,
-            xpTotal: xpEvents.reduce(0) { $0 + $1.points },
-            weekStreak: streaks.first { $0.type == .week }?.current ?? 0
+            xpTotal: xpEvents.reduce(0) { $0 + $1.points } + snapshot.badgeXP,
+            weekStreak: snapshot.streak.current
         )
     }
 
+    /// Erreichte, noch nicht gefeierte Abzeichen. Im Demo-Modus gelten nur die zwei neuesten als neu.
+    private func unseenBadges(_ snapshot: MotivationSnapshot) -> [Badge] {
+        if DemoData.isEnabled { return Array(snapshot.earned.prefix(2)) }
+        let seen = Set(seenBadges.split(separator: ",").map(String.init))
+        return snapshot.unseen(seen)
+    }
+
+    /// In der ersten Monatswoche: Rückblick auf den Vormonat.
+    private func pendingRecap(_ snapshot: MotivationSnapshot) -> MonthRecap? {
+        let calendar = Calendar.gym
+        guard calendar.component(.day, from: AppClock.now) <= 7,
+              let previous = calendar.date(byAdding: .month, value: -1, to: AppClock.now) else { return nil }
+        return RecapEngine.recap(for: previous, input: snapshot.input)
+    }
+
+    private var daysLeftInMonth: Int {
+        let calendar = Calendar.gym
+        guard let end = calendar.dateInterval(of: .month, for: AppClock.now)?.end else { return 0 }
+        return max(calendar.dateComponents([.day], from: calendar.startOfDay(for: AppClock.now), to: end).day ?? 0, 1)
+    }
+
     var body: some View {
-        let model = model
+        let snapshot = snapshot
+        let model = makeModel(snapshot)
+        let unseen = unseenBadges(snapshot)
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.l) {
                     header(model)
+                    if !unseen.isEmpty {
+                        NewBadgeBanner(badges: unseen) {
+                            Haptics.tap()
+                            celebrating = unseen
+                        }
+                    }
+                    if let pending = pendingRecap(snapshot) {
+                        RecapBanner(recap: pending) {
+                            Haptics.tap()
+                            recap = pending
+                        }
+                    }
                     if activePlans.isEmpty {
                         noPlanCard
                     } else {
                         heroCard(model)
                     }
+                    StreakCard(streak: snapshot.streak, weekDays: model.weekDays)
+                    ChallengeCard(challenge: snapshot.challenge, daysLeft: daysLeftInMonth)
                     monthCard(model)
                     ringsCard(model)
                     healthCard
-                    weekCard(model)
-                    motivationCard(model)
+                    if let next = BadgeEngine.closest(snapshot.badges) {
+                        NavigationLink {
+                            AwardsView(badges: snapshot.badges)
+                        } label: {
+                            NextBadgeCard(badge: next, earnedCount: snapshot.earned.count, total: snapshot.badges.count)
+                        }
+                        .buttonStyle(PressScaleStyle())
+                    }
                 }
                 .padding(.horizontal, Spacing.screen)
                 .padding(.bottom, Spacing.l)
@@ -56,6 +105,19 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
             .sheet(isPresented: $showsAddFood) { AddFoodView() }
+            .fullScreenCover(isPresented: Binding(get: { !celebrating.isEmpty }, set: { if !$0 { markCelebrated() } })) {
+                BadgeCelebrationView(badges: celebrating)
+            }
+            .fullScreenCover(item: $recap) { recap in
+                RecapView(recap: recap, badges: snapshot.earned.filter { badge in
+                    guard let date = badge.earnedAt else { return false }
+                    return Calendar.gym.isDate(date, equalTo: recap.monthStart, toGranularity: .month)
+                })
+            }
+            .task {
+                Reminders.reschedule(trainingWeekdays: profiles.first?.trainingWeekdays ?? [], streak: snapshot.streak, now: AppClock.now)
+                handleScreenshotLaunch(snapshot)
+            }
             .fullScreenCover(isPresented: $showsWizard) {
                 PlanWizardView(mode: .newPlan) { showsWizard = false }
             }
@@ -260,41 +322,26 @@ struct TodayView: View {
         .card()
     }
 
-    // MARK: Woche
+    // MARK: Abzeichen
 
-    private func weekCard(_ model: TodayViewModel) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.l) {
-            HStack {
-                SectionHeader(title: "Diese Woche")
-                Spacer()
-                Text(model.weeklyGoalText)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            WeekStrip(days: model.weekDays)
-                .padding(.bottom, Spacing.xs)
-        }
-        .card()
+    private func markCelebrated() {
+        BadgeSeenStore.markSeen(celebrating.map(\.id))
+        seenBadges = UserDefaults.standard.string(forKey: BadgeSeenStore.key) ?? seenBadges
+        celebrating = []
     }
 
-    // MARK: Motivation
-
-    private func motivationCard(_ model: TodayViewModel) -> some View {
-        HStack(spacing: Spacing.m) {
-            Image(systemName: "medal.fill")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(Theme.goldGradient)
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(Theme.gold.opacity(0.14)))
-            VStack(alignment: .leading, spacing: 2) {
-                Overline(text: "Nächstes Abzeichen", color: Theme.gold)
-                Text(model.nextMilestoneText)
-                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
+    /// Screenshot-Modi `abzeichen` (Feier) und `rueckblick` (Monatsrückblick).
+    private func handleScreenshotLaunch(_ snapshot: MotivationSnapshot) {
+        switch UserDefaults.standard.string(forKey: "initialTab") {
+        case "abzeichen":
+            celebrating = Array(snapshot.earned.prefix(1))
+        case "rueckblick":
+            if let previous = Calendar.gym.date(byAdding: .month, value: -1, to: AppClock.now) {
+                recap = RecapEngine.recap(for: previous, input: snapshot.input)
             }
-            Spacer(minLength: 0)
+        default:
+            break
         }
-        .card()
     }
 }
 

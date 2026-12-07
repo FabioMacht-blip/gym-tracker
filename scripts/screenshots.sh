@@ -45,5 +45,8 @@ shot 14-profil-unten    -initialTab profil -appearance dark -scrollToBottom YES
 WAIT=16 shot 15-live            -initialTab live -appearance dark
 WAIT=16 shot 16-einrichtung     -initialTab einrichtung -appearance dark
 WAIT=16 shot 17-koerper         -initialTab koerper -appearance dark
+WAIT=12 shot 18-abzeichen       -initialTab abzeichen -appearance dark
+WAIT=12 shot 19-galerie         -initialTab galerie -appearance dark
+WAIT=10 shot 20-rueckblick      -initialTab rueckblick -appearance dark
 
 xcrun simctl shutdown "$UDID" || true

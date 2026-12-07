@@ -5,6 +5,11 @@ import SwiftUI
 struct ProgressOverviewView: View {
     @Query(sort: \WorkoutSession.startDate) private var sessions: [WorkoutSession]
     @Query(sort: \BodyMeasurement.date) private var measurements: [BodyMeasurement]
+    @Query private var profiles: [UserProfile]
+    @Query private var meals: [MealEntry]
+    @Query private var water: [WaterEntry]
+    @State private var recap: MonthRecap?
+    @State private var showsAwards = UserDefaults.standard.string(forKey: "initialTab") == "galerie"
 
     @State private var range: BodyMapRange = .week
     @State private var selectedMuscle: Muscle?
@@ -13,8 +18,13 @@ struct ProgressOverviewView: View {
 
     private var model: ProgressViewModel { ProgressViewModel(now: AppClock.now, sessions: sessions) }
 
+    private var snapshot: MotivationSnapshot {
+        MotivationSnapshot(now: AppClock.now, sessions: sessions, profile: profiles.first, meals: meals, water: water)
+    }
+
     var body: some View {
         let model = model
+        let snapshot = snapshot
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.l) {
@@ -25,8 +35,11 @@ struct ProgressOverviewView: View {
                         StatTile(icon: "scalemass.fill", title: "Gesamtvolumen", value: Fmt.volume(model.totalVolume), tint: Theme.accent)
                     }
 
+                    TrendsCard(trends: TrendEngine.trends(snapshot.input))
                     bodyMapCard(model)
+                    awardsCard(snapshot)
                     muscleListCard(model)
+                    recapCard(snapshot)
                     weightCard
                 }
                 .padding(.horizontal, Spacing.screen)
@@ -35,6 +48,15 @@ struct ProgressOverviewView: View {
             .screenBackground()
             .floatingTabBarInset()
             .navigationTitle("Fortschritt")
+            .navigationDestination(isPresented: $showsAwards) {
+                AwardsView(badges: snapshot.badges)
+            }
+            .fullScreenCover(item: $recap) { recap in
+                RecapView(recap: recap, badges: snapshot.earned.filter { badge in
+                    guard let date = badge.earnedAt else { return false }
+                    return Calendar.gym.isDate(date, equalTo: recap.monthStart, toGranularity: .month)
+                })
+            }
             .fullScreenCover(isPresented: $showsExplorer) {
                 BodyExplorerView(model: model, initialRange: range)
             }
@@ -172,6 +194,78 @@ struct ProgressOverviewView: View {
         }
         .padding(Spacing.m)
         .background(RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous).fill(Theme.cardRaised.opacity(0.6)))
+    }
+
+    // MARK: Abzeichen & Rückblicke
+
+    private func awardsCard(_ snapshot: MotivationSnapshot) -> some View {
+        let earned = snapshot.earned
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader(title: "Abzeichen")
+                Spacer()
+                Text("\(earned.count) von \(snapshot.badges.count)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if earned.isEmpty {
+                Text("Dein erstes Abzeichen gibt es nach dem ersten Training.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                HStack(spacing: Spacing.s) {
+                    ForEach(earned.prefix(4)) { badge in
+                        MedalView(badge: badge, size: 66)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            NavigationLink {
+                AwardsView(badges: snapshot.badges)
+            } label: {
+                Label("Alle Abzeichen", systemImage: "medal.fill")
+            }
+            .buttonStyle(.secondary)
+        }
+        .card()
+    }
+
+    @ViewBuilder
+    private func recapCard(_ snapshot: MotivationSnapshot) -> some View {
+        let months = Array(RecapEngine.availableMonths(snapshot.input).prefix(6))
+        if !months.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                SectionHeader(title: "Monatsrückblicke")
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Spacing.m) {
+                        ForEach(Array(months.enumerated()), id: \.element) { index, month in
+                            Button {
+                                Haptics.tap()
+                                recap = RecapEngine.recap(for: month, input: snapshot.input)
+                            } label: {
+                                VStack(alignment: .leading, spacing: Spacing.xs) {
+                                    Image(systemName: "sparkles")
+                                        .font(.system(size: 18, weight: .bold))
+                                    Spacer()
+                                    Text(month.formatted(.dateTime.month(.wide).locale(Fmt.locale)))
+                                        .font(.system(.headline, design: .rounded, weight: .heavy))
+                                    Text(month.formatted(.dateTime.year().locale(Fmt.locale)))
+                                        .font(.caption.weight(.semibold))
+                                        .opacity(0.8)
+                                }
+                                .foregroundStyle(.white)
+                                .padding(Spacing.m)
+                                .frame(width: 120, height: 140, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(RecapPalette.gradient(index)))
+                            }
+                            .buttonStyle(PressScaleStyle())
+                        }
+                    }
+                }
+                .scrollClipDisabled()
+            }
+            .card()
+        }
     }
 
     // MARK: Muskelliste

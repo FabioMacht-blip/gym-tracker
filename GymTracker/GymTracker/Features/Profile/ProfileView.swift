@@ -4,12 +4,63 @@ import SwiftUI
 struct ProfileView: View {
     @Query private var profiles: [UserProfile]
     @AppStorage("appearance") private var appearance: String = AppearanceSetting.dark.rawValue
+    @Query private var sessions: [WorkoutSession]
+    @AppStorage(Reminders.Key.training) private var trainingReminder = false
+    @AppStorage(Reminders.Key.trainingHour) private var reminderHour = 17
+    @AppStorage(Reminders.Key.trainingMinute) private var reminderMinute = 30
+    @AppStorage(Reminders.Key.streak) private var streakReminder = true
+    @AppStorage(Reminders.Key.recap) private var recapReminder = true
+
+    private var reminderTime: Binding<Date> {
+        Binding {
+            Calendar.gym.date(bySettingHour: reminderHour, minute: reminderMinute, second: 0, of: AppClock.now) ?? AppClock.now
+        } set: { date in
+            reminderHour = Calendar.gym.component(.hour, from: date)
+            reminderMinute = Calendar.gym.component(.minute, from: date)
+            reschedule()
+        }
+    }
+
+    private func reschedule() {
+        let records = sessions.filter { $0.endDate != nil }.map { WorkoutRecord($0) }
+        let profile = profiles.first
+        let input = MotivationInput(now: AppClock.now, records: records, weeklyGoal: profile?.weeklyWorkoutGoal ?? 4)
+        Reminders.reschedule(trainingWeekdays: profile?.trainingWeekdays ?? [], streak: StreakEngine.status(input), now: AppClock.now)
+    }
+
+    private func toggled(_ isOn: Bool) {
+        guard isOn else { reschedule(); return }
+        Task {
+            _ = await Reminders.requestPermission()
+            reschedule()
+        }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 if let profile = profiles.first {
                     ProfileForm(profile: profile)
+                }
+
+                Section {
+                    Toggle("Trainingstage", isOn: $trainingReminder)
+                        .onChange(of: trainingReminder) { _, isOn in toggled(isOn) }
+                        .listRowBackground(Theme.card)
+                    if trainingReminder {
+                        DatePicker("Uhrzeit", selection: reminderTime, displayedComponents: .hourAndMinute)
+                            .listRowBackground(Theme.card)
+                    }
+                    Toggle("Serie in Gefahr (Samstag)", isOn: $streakReminder)
+                        .onChange(of: streakReminder) { _, isOn in toggled(isOn) }
+                        .listRowBackground(Theme.card)
+                    Toggle("Monatsrückblick", isOn: $recapReminder)
+                        .onChange(of: recapReminder) { _, isOn in toggled(isOn) }
+                        .listRowBackground(Theme.card)
+                } header: {
+                    Text("Erinnerungen")
+                } footer: {
+                    Text("Nur lokal auf deinem iPhone – an deinen Trainingstagen aus dem Plan.")
                 }
 
                 Section("Darstellung") {

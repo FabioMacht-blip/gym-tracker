@@ -84,7 +84,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -101,4 +101,9 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 6. ~~Watch-App~~ entfällt (siehe oben)
 7. ✅ (v0.4) Ernährung: Zielrechner (Mifflin-St Jeor), Mahlzeiten-Log, ~50 Grundnahrungsmittel, Favoriten,
    Barcode-Scanner, eigene Lebensmittel; Körpermaße erfassen
-8. Motivation & Fortschritt: Streaks + Joker, XP/Level, Abzeichen, Rückblicke, Challenges, Diagramme, Fotos, Erinnerungen, Export
+8. ✅ (v0.7) Motivation, nach Vorbild Apple Fitness / Duolingo / Strava: Wochen-Serie mit Jokern (`StreakEngine`),
+   ~40 Abzeichen mit Medaillen (`BadgeEngine`, `MedalView`), Monats-Challenge (+10 % zu den Vormonaten),
+   Trends (13 vs. 52 Wochen), Monatsrückblick als Story (`RecapView`) zum Teilen, Konfetti, lokale Erinnerungen
+   (`Reminders`), Training teilen. Alles wird aus den Trainings berechnet (`MotivationSnapshot`), nichts gespeichert
+   außer „gesehene Abzeichen“ (UserDefaults). Die SwiftData-Modelle `Streak`/`Achievement` sind ungenutzt (bleiben fürs Schema).
+   Offen: Fortschrittsfotos, Export
