@@ -185,7 +185,8 @@ struct FoodAmountView: View {
 
     private var saveTitle: String {
         if entry != nil { return "Speichern" }
-        switch showsDrinkMode ? drinkMode : .food {
+        let mode: DrinkMode = showsDrinkMode ? drinkMode : .food
+        switch mode {
         case .food: return "Eintragen"
         case .water: return "Zum Wasser hinzufügen"
         case .both: return "Eintragen + Wasser"
