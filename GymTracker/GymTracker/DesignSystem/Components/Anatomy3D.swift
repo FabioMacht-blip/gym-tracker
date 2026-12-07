@@ -237,7 +237,14 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
     // MARK: Materialien
 
     func apply(intensity: [Muscle: Double], selected: Muscle?, pulsing: Set<Muscle>, isDark: Bool) {
-        let key = "\(intensity.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.key.rawValue)=\($0.value)" })|\(selected?.rawValue ?? "")|\(pulsing.map(\.rawValue).sorted())|\(isDark)"
+        var parts: [String] = Muscle.allCases.map { muscle in
+            let level: Double = intensity[muscle] ?? 0
+            return muscle.rawValue + ":" + String(level)
+        }
+        parts.append("sel:" + (selected?.rawValue ?? "-"))
+        parts.append("pulse:" + pulsing.map(\.rawValue).sorted().joined(separator: ","))
+        parts.append(isDark ? "dark" : "light")
+        let key = parts.joined(separator: "|")
         guard key != lastState else { return }
         let animated = lastState != nil
         lastState = key
