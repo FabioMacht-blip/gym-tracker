@@ -57,6 +57,10 @@ struct BackupFile: Codable, Equatable {
         var armCm: Double?
         var waistCm: Double?
         var legCm: Double?
+        // Seit v1.1 (fehlen in älteren Sicherungen → nil)
+        var systolic: Int?
+        var diastolic: Int?
+        var restingHeartRate: Int?
     }
 
     struct ExerciseItem: Codable, Equatable {
@@ -257,7 +261,8 @@ enum Backup {
         file.measurements = try context.fetch(FetchDescriptor<BodyMeasurement>(sortBy: [SortDescriptor(\.date)])).map { m in
             BackupFile.Measurement(
                 date: m.date, weightKg: m.weightKg, bodyFatPercent: m.bodyFatPercent,
-                chestCm: m.chestCm, armCm: m.armCm, waistCm: m.waistCm, legCm: m.legCm
+                chestCm: m.chestCm, armCm: m.armCm, waistCm: m.waistCm, legCm: m.legCm,
+                systolic: m.systolic, diastolic: m.diastolic, restingHeartRate: m.restingHeartRate
             )
         }
 
@@ -462,6 +467,9 @@ enum Backup {
             measurement.armCm = item.armCm
             measurement.waistCm = item.waistCm
             measurement.legCm = item.legCm
+            measurement.systolic = item.systolic
+            measurement.diastolic = item.diastolic
+            measurement.restingHeartRate = item.restingHeartRate
             context.insert(measurement)
         }
 

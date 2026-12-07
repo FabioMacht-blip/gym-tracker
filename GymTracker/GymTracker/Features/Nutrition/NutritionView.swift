@@ -92,6 +92,15 @@ struct NutritionView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
+                        ActivityHistoryView()
+                    } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.body.weight(.semibold))
+                    }
+                    .accessibilityLabel("Verlauf & zurücksetzen")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
                         NutritionHistoryView()
                     } label: {
                         Image(systemName: "chart.bar.xaxis")

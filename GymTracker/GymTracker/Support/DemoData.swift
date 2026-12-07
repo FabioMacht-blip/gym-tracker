@@ -216,6 +216,9 @@ enum DemoData {
                 measurement.waistCm = 82.5 - months * 0.2
                 measurement.armCm = 37.5 - months * 0.25
                 measurement.chestCm = 103 - months * 0.4
+                measurement.systolic = 126 - Int(months)
+                measurement.diastolic = 81 - Int(months) / 2
+                measurement.restingHeartRate = 58 + Int(months)
             }
             context.insert(measurement)
         }

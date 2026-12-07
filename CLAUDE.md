@@ -96,7 +96,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -143,3 +143,15 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 11. ✅ (v1.0 Beta) Teststart: `BetaSmokeTests` spielt einen echten Erststart ohne Demo-Daten durch (Grunddaten, Plan für
     alle Ausrüstungen, Training starten/abschließen/Rekorde, Verwerfen, Essen/Wasser, Ziele, Sicherung → neues Gerät).
     Beim Verlassen der App wird sofort gespeichert (`scenePhase` ≠ active). Neues Design Mint → Lavendel (siehe Design-Regeln).
+12. ✅ (v1.1) Verlauf & Gesundheits-Check (Wünsche aus dem Beta-Test):
+    - `Support/ActivityLog.swift` + `Features/History/ActivityHistoryView.swift`: alle Einträge der letzten 30 Tage
+      (Essen, Wasser, Trainings, Körpermessungen) wie Bank-Umsätze nach Tagen mit Tagessumme; Filter-Chips; Antippen/Wischen
+      → Rückfrage (Alert) → zurücksetzen (löschen; bei Trainings auch Sätze + XP). „Auswählen“ für viele Einträge
+      (ganzer Tag / alle gefilterten). Erreichbar: Heute › „Letzte Aktivitäten“, Ernährung (Uhr-Symbol), Profil.
+    - `Support/HealthCheck.swift` (`HealthCheck.evaluate`, getestet in `HealthCheckTests`): bewertet BMI (WHO, bei niedrigem
+      KFA nicht abwerten), Körperfett (ACE), Taille/Größe (< 0,5), Gewichtsverlauf je Ziel, Blutdruck (ESC/ESH), Ruhepuls,
+      Ernährung der letzten 14 Tage vs. Ziele (ab 3 Tagen), Trainings/Woche (WHO ≥ 2). Ampel gut/okay/Hinweis + Punkte 0–100,
+      empfohlene Ziele (`recommendedGoals`, Abweichung > 5 % → Vorschlag). Ansicht `HealthCheckView` („Dein Check“) mit
+      Übernehmen/Anpassen (`GoalsEditorView`). Keine Diagnose – Hinweis im Bildschirm.
+    - `BodyMeasurement` hat neu `systolic`/`diastolic`/`restingHeartRate` (optional; auch in der Sicherung).
+    - Einrichtung: Schritt „Alltag“ (Aktivität) + neuer Schritt „Deine Tagesziele“ (empfohlen, anpassbar, BMI-Einordnung).

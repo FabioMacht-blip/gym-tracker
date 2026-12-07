@@ -9,7 +9,7 @@ struct PlanWizardView: View {
     var onFinish: () -> Void
 
     private enum Step: Int, CaseIterable {
-        case welcome, goal, experience, setup, schedule, body, preview
+        case welcome, goal, experience, setup, schedule, body, goals, preview
     }
 
     @Environment(\.modelContext) private var context
@@ -22,12 +22,14 @@ struct PlanWizardView: View {
     @State private var heightCm: Double = 178
     @State private var weightKg: Double = 75
     @State private var sex: Sex = .unspecified
+    @State private var activity: ActivityLevel = .moderate
+    @State private var goals: NutritionGoals?
     @State private var includeBody = true
     @State private var didLoad = false
     @State private var movingForward = true
 
     private var steps: [Step] {
-        mode == .onboarding ? Step.allCases : [.goal, .experience, .setup, .schedule, .preview]
+        mode == .onboarding ? Step.allCases.filter { $0 != .goals || includeBody } : [.goal, .experience, .setup, .schedule, .preview]
     }
 
     private var stepIndex: Int { steps.firstIndex(of: step) ?? 0 }
@@ -125,6 +127,7 @@ struct PlanWizardView: View {
         case .setup: setupStep
         case .schedule: scheduleStep
         case .body: bodyStep
+        case .goals: goalsStep
         case .preview: previewStep
         }
     }
@@ -270,10 +273,88 @@ struct PlanWizardView: View {
                         ForEach(Sex.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    Divider()
+                    HStack {
+                        Text("Alltag")
+                            .foregroundStyle(Theme.textPrimary)
+                        Spacer()
+                        Picker("Alltag", selection: $activity) {
+                            ForEach(ActivityLevel.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(Theme.accent)
+                    }
+                    Text("Alltag ohne Training: Bürojob = kaum aktiv, viel auf den Beinen = sehr aktiv.")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textTertiary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .card()
                 .transition(.opacity)
             }
+        }
+    }
+
+    // MARK: Ziele
+
+    private var age: Int { NutritionGoals.age(birthDate: birthDate, now: AppClock.now) }
+
+    private var recommendedGoals: NutritionGoals {
+        NutritionGoals.calculate(weightKg: weightKg, heightCm: heightCm, age: age, sex: sex,
+                                 activity: activity, goal: input.goal)
+    }
+
+    private func goalBinding(_ keyPath: WritableKeyPath<NutritionGoals, Int>) -> Binding<Int> {
+        Binding(
+            get: { (goals ?? recommendedGoals)[keyPath: keyPath] },
+            set: { newValue in
+                var updated = goals ?? recommendedGoals
+                updated[keyPath: keyPath] = newValue
+                goals = updated
+            }
+        )
+    }
+
+    private var goalsStep: some View {
+        let recommended = recommendedGoals
+        let current = goals ?? recommended
+        var person = ["\(age) Jahre", "\(Fmt.number(heightCm)) cm", "\(Fmt.weight(weightKg)) kg"]
+        if sex != .unspecified { person.append(sex.title.lowercased()) }
+        person.append("Alltag \(activity.title.lowercased())")
+        let bmi = HealthCheck.bmiRating(HealthCheckInput(sex: sex, heightCm: heightCm, weightKg: weightKg))
+        return VStack(alignment: .leading, spacing: Spacing.l) {
+            title("Deine Tagesziele", "Optimiert für \(person.joined(separator: ", ")) und dein Ziel „\(input.goal.title)“. Du kannst alles anpassen – auch später im Profil oder unter „Dein Check“.")
+            if let bmi {
+                RatingRow(rating: bmi)
+                    .card()
+            }
+            VStack(spacing: Spacing.m) {
+                Stepper("Kalorien: \(current.calories) kcal", value: goalBinding(\.calories), in: 1200...5000, step: 50)
+                Divider()
+                Stepper("Protein: \(current.protein) g", value: goalBinding(\.protein), in: 40...300, step: 5)
+                Divider()
+                Stepper("Kohlenhydrate: \(current.carbs) g", value: goalBinding(\.carbs), in: 50...700, step: 10)
+                Divider()
+                Stepper("Fett: \(current.fat) g", value: goalBinding(\.fat), in: 20...200, step: 5)
+                Divider()
+                Stepper("Wasser: \(Fmt.liters(fromMilliliters: current.waterMl)) l", value: goalBinding(\.waterMl), in: 1000...6000, step: 250)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.textPrimary)
+            .card()
+            if current != recommended {
+                Button {
+                    Haptics.tap()
+                    withAnimation(.snappy) { goals = nil }
+                } label: {
+                    Label("Empfehlung wiederherstellen", systemImage: "arrow.uturn.backward")
+                }
+                .buttonStyle(.secondary)
+            }
+            Text("Kalorien nach Mifflin-St Jeor × Alltag, \(input.goal == .fatLoss ? "−500 kcal" : (input.goal == .muscleGain ? "+300 kcal" : "−150 kcal")) für dein Ziel; Protein \(Fmt.number(Double(recommended.protein) / weightKg, digits: 1)) g pro kg; Wasser 35 ml pro kg.")
+                .font(.caption)
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -401,6 +482,7 @@ struct PlanWizardView: View {
         if let birth = profile.birthDate { birthDate = birth }
         if let height = profile.heightCm { heightCm = height }
         sex = profile.sex
+        activity = profile.activity
     }
 
     private func save() {
@@ -425,10 +507,9 @@ struct PlanWizardView: View {
             profile.birthDate = birthDate
             profile.heightCm = heightCm
             profile.sex = sex
+            profile.activity = activity
             context.insert(BodyMeasurement(date: AppClock.now, weightKg: weightKg))
-            if let goals = profile.suggestedGoals(weightKg: weightKg, now: AppClock.now) {
-                profile.apply(goals)
-            }
+            profile.apply(goals ?? recommendedGoals)
         }
         profile.hasCompletedOnboarding = true
         PlanGenerator.materialize(blueprint, in: context)

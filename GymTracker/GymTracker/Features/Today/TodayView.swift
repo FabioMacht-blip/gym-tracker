@@ -15,6 +15,8 @@ struct TodayView: View {
     @Query(sort: \MealEntry.date, order: .reverse) private var meals: [MealEntry]
     @Query(sort: \WaterEntry.date, order: .reverse) private var water: [WaterEntry]
     @Query private var xpEvents: [XPEvent]
+    @Query(sort: \BodyMeasurement.date, order: .reverse) private var measurements: [BodyMeasurement]
+    @State private var route: TodayRoute?
     @State private var showsAddFood = false
     @State private var celebrating: [Badge] = []
     @State private var recap: MonthRecap?
@@ -87,7 +89,8 @@ struct TodayView: View {
                     ChallengeCard(challenge: snapshot.challenge, daysLeft: daysLeftInMonth)
                     monthCard(model)
                     ringsCard(model)
-                    healthCard
+                    activityCard
+                    checkCard
                     if let next = BadgeEngine.closest(snapshot.badges) {
                         NavigationLink {
                             AwardsView(badges: snapshot.badges)
@@ -121,7 +124,107 @@ struct TodayView: View {
             .fullScreenCover(isPresented: $showsWizard) {
                 PlanWizardView(mode: .newPlan) { showsWizard = false }
             }
+            .navigationDestination(item: $route) { route in
+                switch route {
+                case .history: ActivityHistoryView()
+                case .check: HealthCheckView()
+                }
+            }
         }
+    }
+
+    // MARK: Verlauf & Check
+
+    private var activityCard: some View {
+        let recent = Array(ActivityLog.items(meals: Array(meals.prefix(40)), water: Array(water.prefix(40)),
+                                             sessions: Array(sessions.prefix(10)), measurements: Array(measurements.prefix(10)),
+                                             now: AppClock.now).prefix(3))
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            SectionHeader(title: "Letzte Aktivitäten", actionTitle: "Alle") {
+                Haptics.tap()
+                route = .history
+            }
+            if recent.isEmpty {
+                Text("Noch nichts eingetragen. Alles, was du isst, trinkst und trainierst, steht hier – und lässt sich zurücksetzen.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                ForEach(recent) { item in
+                    HStack(spacing: Spacing.m) {
+                        Image(systemName: item.kind.icon)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Theme.onAccent)
+                            .frame(width: 32, height: 32)
+                            .background(Circle().fill(item.kind == .water ? Theme.water : (item.kind == .workout ? Theme.lavender : Theme.mint)))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                            Text("\(ActivityLog.dayName(item.date, now: AppClock.now).capitalized) · \(ActivityLog.time(item.date))")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer()
+                        Text(item.amount)
+                            .font(.number(15, weight: .bold))
+                            .foregroundStyle(Theme.textPrimary)
+                    }
+                }
+                Button {
+                    Haptics.tap()
+                    route = .history
+                } label: {
+                    Label("Verlauf & zurücksetzen", systemImage: "clock.arrow.circlepath")
+                }
+                .buttonStyle(.secondary)
+            }
+        }
+        .card()
+    }
+
+    private var checkCard: some View {
+        let input = HealthCheckInput.make(profile: profiles.first, measurements: measurements, meals: meals, water: water,
+                                          sessions: sessions, now: AppClock.now)
+        let report = HealthCheck.evaluate(input)
+        let hint = report.topHints.first
+        let goalsOutdated: Bool = {
+            guard let recommended = report.recommendedGoals, let current = input.currentGoals else { return false }
+            return HealthCheck.goalsDiffer(current: current, recommended: recommended)
+        }()
+        return Button {
+            Haptics.tap()
+            route = .check
+        } label: {
+            HStack(spacing: Spacing.l) {
+                ZStack {
+                    ProgressRing(progress: Double(report.score ?? 0) / 100, color: Theme.accentFill, lineWidth: 8)
+                    Text(report.score.map { "\($0)" } ?? "–")
+                        .font(.number(20, weight: .heavy))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                .frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Overline(text: "Dein Check")
+                    Text(report.scoreVerdict)
+                        .font(.cardTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                        .multilineTextAlignment(.leading)
+                    Text(goalsOutdated ? "Neue Ziele für dich berechnet – ansehen"
+                         : (hint.map { "\($0.title): \($0.verdict)" } ?? (report.missing.isEmpty ? "Alles im grünen Bereich" : "Trag Blutdruck & Maße ein")))
+                        .font(.caption)
+                        .foregroundStyle(goalsOutdated ? Theme.accent : Theme.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .card()
+        }
+        .buttonStyle(PressScaleStyle())
     }
 
     // MARK: Kopfzeile
@@ -304,24 +407,6 @@ struct TodayView: View {
         Haptics.success()
     }
 
-    // MARK: Health
-
-    private var healthCard: some View {
-        VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader(title: "Watch & Health")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.s), GridItem(.flexible(), spacing: Spacing.s)], spacing: Spacing.s) {
-                StatTile(icon: "figure.walk", title: "Schritte", value: "–", tint: Theme.accent)
-                StatTile(icon: "bed.double.fill", title: "Schlaf letzte Nacht", value: "–", tint: Theme.protein)
-                StatTile(icon: "heart.fill", title: "Ruhepuls", value: "–", unit: "bpm", tint: Theme.recoveryStrained)
-                StatTile(icon: "waveform.path.ecg", title: "HRV", value: "–", unit: "ms", tint: Theme.fat)
-            }
-            Label("Die Werte kommen bald automatisch aus Apple Health (per Kurzbefehl).", systemImage: "info.circle")
-                .font(.caption)
-                .foregroundStyle(Theme.textTertiary)
-        }
-        .card()
-    }
-
     // MARK: Abzeichen
 
     private func markCelebrated() {
@@ -335,6 +420,10 @@ struct TodayView: View {
         switch UserDefaults.standard.string(forKey: "initialTab") {
         case "abzeichen":
             celebrating = Array(snapshot.earned.prefix(1))
+        case "verlauf":
+            route = .history
+        case "check":
+            route = .check
         case "rueckblick":
             if let previous = Calendar.gym.date(byAdding: .month, value: -1, to: AppClock.now) {
                 recap = RecapEngine.recap(for: previous, input: snapshot.input)
@@ -350,4 +439,9 @@ struct TodayView: View {
         .environment(WorkoutCoordinator())
         .modelContainer(DataStore.preview)
         .preferredColorScheme(.dark)
+}
+
+enum TodayRoute: Hashable, Identifiable {
+    case history, check
+    var id: Self { self }
 }

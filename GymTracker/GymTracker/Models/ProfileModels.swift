@@ -60,6 +60,10 @@ final class BodyMeasurement {
     var armCm: Double?
     var waistCm: Double?
     var legCm: Double?
+    /// Blutdruck in mmHg (oberer/unterer Wert) und Ruhepuls in bpm – optional, seit v1.1.
+    var systolic: Int?
+    var diastolic: Int?
+    var restingHeartRate: Int?
 
     init(date: Date = .now, weightKg: Double? = nil) {
         self.date = date

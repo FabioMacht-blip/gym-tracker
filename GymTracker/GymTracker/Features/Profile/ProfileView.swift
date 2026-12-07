@@ -40,6 +40,20 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        HealthCheckView()
+                    } label: {
+                        Label("Dein Gesundheits-Check", systemImage: "heart.text.square.fill")
+                    }
+                    NavigationLink {
+                        ActivityHistoryView()
+                    } label: {
+                        Label("Verlauf (30 Tage) & zurücksetzen", systemImage: "clock.arrow.circlepath")
+                    }
+                }
+                .listRowBackground(Theme.card)
+
                 if let profile = profiles.first {
                     ProfileForm(profile: profile)
                 }

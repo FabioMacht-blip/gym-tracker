@@ -98,6 +98,8 @@ private struct MeasurementRow: View {
         if let chest = measurement.chestCm { parts.append("Brust \(Fmt.weight(chest)) cm") }
         if let arm = measurement.armCm { parts.append("Arm \(Fmt.weight(arm)) cm") }
         if let leg = measurement.legCm { parts.append("Bein \(Fmt.weight(leg)) cm") }
+        if let sys = measurement.systolic, let dia = measurement.diastolic { parts.append("RR \(sys)/\(dia)") }
+        if let pulse = measurement.restingHeartRate { parts.append("Puls \(pulse)") }
         return parts.joined(separator: " · ")
     }
 }
@@ -117,10 +119,18 @@ struct MeasurementEditorView: View {
     @State private var chest: Double?
     @State private var arm: Double?
     @State private var leg: Double?
+    @State private var systolic: Double?
+    @State private var diastolic: Double?
+    @State private var pulse: Double?
     @State private var didLoad = false
 
     private var hasAnyValue: Bool {
-        [weight, bodyFat, waist, chest, arm, leg].contains { ($0 ?? 0) > 0 }
+        [weight, bodyFat, waist, chest, arm, leg, systolic, diastolic, pulse].contains { ($0 ?? 0) > 0 }
+    }
+
+    /// Blutdruck nur mit beiden Werten speichern.
+    private var pressureIncomplete: Bool {
+        ((systolic ?? 0) > 0) != ((diastolic ?? 0) > 0)
     }
 
     var body: some View {
@@ -144,6 +154,19 @@ struct MeasurementEditorView: View {
                 Text("Umfänge immer an derselben Stelle messen, z. B. Bauch auf Höhe des Bauchnabels.")
             }
             .listRowBackground(Theme.card)
+
+            Section {
+                row("Blutdruck oben", unit: "mmHg", value: $systolic, placeholder: "120")
+                row("Blutdruck unten", unit: "mmHg", value: $diastolic, placeholder: "80")
+                row("Ruhepuls", unit: "bpm", value: $pulse, placeholder: "60")
+            } header: {
+                Text("Herz (optional)")
+            } footer: {
+                Text(pressureIncomplete
+                     ? "Bitte beide Blutdruck-Werte eintragen."
+                     : "Morgens in Ruhe im Sitzen messen, vor Kaffee und Training. Die App bewertet die Werte im Gesundheits-Check.")
+            }
+            .listRowBackground(Theme.card)
         }
         .scrollContentBackground(.hidden)
         .screenBackground()
@@ -156,7 +179,7 @@ struct MeasurementEditorView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Speichern") { save() }
                     .fontWeight(.bold)
-                    .disabled(!hasAnyValue)
+                    .disabled(!hasAnyValue || pressureIncomplete)
             }
         }
         .onAppear(perform: load)
@@ -173,7 +196,7 @@ struct MeasurementEditorView: View {
                 .frame(maxWidth: 110)
             Text(unit)
                 .foregroundStyle(Theme.textSecondary)
-                .frame(width: 30, alignment: .leading)
+                .frame(width: 48, alignment: .leading)
         }
     }
 
@@ -188,6 +211,9 @@ struct MeasurementEditorView: View {
         chest = measurement.chestCm
         arm = measurement.armCm
         leg = measurement.legCm
+        systolic = measurement.systolic.map { Double($0) }
+        diastolic = measurement.diastolic.map { Double($0) }
+        pulse = measurement.restingHeartRate.map { Double($0) }
     }
 
     private func save() {
@@ -200,6 +226,9 @@ struct MeasurementEditorView: View {
         target.chestCm = positive(chest)
         target.armCm = positive(arm)
         target.legCm = positive(leg)
+        target.systolic = positive(systolic).map { Int($0.rounded()) }
+        target.diastolic = positive(diastolic).map { Int($0.rounded()) }
+        target.restingHeartRate = positive(pulse).map { Int($0.rounded()) }
         try? context.save()
         Haptics.success()
         dismiss()
