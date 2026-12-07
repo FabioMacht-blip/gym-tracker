@@ -34,8 +34,8 @@ struct ProgressOverviewView: View {
                     volumeCard(model)
 
                     HStack(spacing: Spacing.s) {
-                        StatTile(icon: "flame.fill", title: "Trainings", value: "\(model.sessionsCount)", tint: Theme.streak)
-                        StatTile(icon: "scalemass.fill", title: "Gesamtvolumen", value: Fmt.volume(model.totalVolume), tint: Theme.accent)
+                        StatTile(icon: "flame.fill", title: "Trainings", value: "\(model.sessionsCount)", tint: Theme.streak, surface: Theme.mint)
+                        StatTile(icon: "scalemass.fill", title: "Gesamtvolumen", value: Fmt.volume(model.totalVolume), tint: Theme.accent2, surface: Theme.lavender)
                     }
 
                     TrendsCard(trends: TrendEngine.trends(snapshot.input))
@@ -90,7 +90,7 @@ struct ProgressOverviewView: View {
             bars: volumes,
             barLabels: model.weekLabels()
         )
-        .card()
+        .highlightCard()
     }
 
     // MARK: Körperkarte

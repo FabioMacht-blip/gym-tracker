@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 @main
 struct GymTrackerApp: App {
@@ -16,6 +17,19 @@ struct GymTrackerApp: App {
             DataStore.bootstrap(container.mainContext)
         }
         _showsRecovery = State(initialValue: DataStore.recoveredFromFailure && AutoBackup.newest() != nil)
+        Self.styleNavigationTitles()
+    }
+
+    /// Seitentitel fett und kursiv wie in der Design-Vorlage.
+    private static func styleNavigationTitles() {
+        func italic(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
+            let base = UIFont.systemFont(ofSize: size, weight: weight)
+            guard let descriptor = base.fontDescriptor.withSymbolicTraits(.traitItalic) else { return base }
+            return UIFont(descriptor: descriptor, size: size)
+        }
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: italic(34, .heavy)]
+        bar.titleTextAttributes = [.font: italic(17, .bold)]
     }
 
     var body: some Scene {
@@ -32,6 +46,10 @@ struct GymTrackerApp: App {
         }
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in
+            // Offene Änderungen (z. B. gerade eingetragene Sätze) sofort auf die Platte schreiben.
+            if phase != .active, container.mainContext.hasChanges {
+                try? container.mainContext.save()
+            }
             // Beim Verlassen der App automatisch sichern (Dateien-App › Gym Tracker › Sicherungen).
             if phase == .background && !DataStore.recoveredFromFailure {
                 AutoBackup.run(context: container.mainContext)

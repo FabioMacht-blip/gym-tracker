@@ -69,9 +69,9 @@ struct TrainingView: View {
             HStack(spacing: Spacing.m) {
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Theme.onAccent)
+                    .foregroundStyle(Theme.onPrimary)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(Theme.accentFill))
+                    .background(Circle().fill(Theme.primaryFill))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Training läuft")
                         .font(.system(.headline, design: .default, weight: .bold))
@@ -83,9 +83,9 @@ struct TrainingView: View {
                 Spacer()
                 Text("Fortsetzen")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.textPrimary)
             }
-            .card()
+            .highlightCard()
         }
         .buttonStyle(PressScaleStyle())
     }
@@ -159,7 +159,7 @@ struct TrainingView: View {
             }
             .padding(.top, Spacing.xs)
         }
-        .card()
+        .card(highlighted: isToday)
         .animation(.snappy, value: focus)
     }
 

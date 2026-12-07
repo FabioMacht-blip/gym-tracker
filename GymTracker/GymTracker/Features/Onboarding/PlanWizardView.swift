@@ -332,7 +332,7 @@ struct PlanWizardView: View {
     private func title(_ text: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             Text(text)
-                .font(.system(size: 30, weight: .bold))
+                .font(.system(size: 30, weight: .heavy).italic())
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(subtitle)

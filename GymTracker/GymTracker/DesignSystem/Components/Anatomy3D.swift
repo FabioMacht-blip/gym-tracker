@@ -142,7 +142,8 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
     private var lastReportedSide: BodySide = .front
 
     private static let defaultDistance: Float = 3.9
-    private static let lime = UIColor(red: 0.706, green: 0.878, blue: 0.353, alpha: 1)
+    /// Markenfarbe Mint (#5FE0C0, etwas kräftiger als `Theme.mint`, damit trainierte Muskeln im 3D-Licht klar erkennbar sind).
+    private static let lime = UIColor(red: 0.373, green: 0.878, blue: 0.753, alpha: 1)
 
     override init() {
         super.init()

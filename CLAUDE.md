@@ -68,16 +68,22 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Design-Regeln
 
-- Stil (v0.8, vom Nutzer gewünscht: „kein Neon-Effekt“, Vorbild Apple Fitness / Nike): flach und ruhig.
-  Kein Glow, keine farbigen Schatten, keine leuchtenden Ränder. Nur `.black`-Schatten für schwebende Elemente.
-- Farben nur aus `Theme`: Grund echtes Schwarz #000000 (hell #F2F2F7), Karten #1C1C1E (hell weiß), `cardRaised` #2C2C2E;
-  Akzent gedämpftes Grün #B4E05A (`accent` für Text/Icons, `accentFill` für Flächen) – sparsam;
+- Stil (v1.0, nach Design-Vorlage des Nutzers): schwarzer Grund, pastelliger **Mint → Lavendel-Verlauf** als Marke
+  (`Theme.brandGradient`, `brandGradientHorizontal`, `Theme.mint` #9EF0DA, `Theme.lavender` #C6C2F8). Kein Neon, kein Glow,
+  keine farbigen Schatten – nur `.black`-Schatten für schwebende Elemente.
+- Farben nur aus `Theme`: Grund #000000 (hell #F2F2F7), Karten #1A1A1E (hell weiß), `cardRaised` #2A2A30;
+  `accent` = Mint für Text/Symbole (hell: Petrol #0F7F6C), `accentFill` für Flächen, `accent2` = Lavendel;
   Streak #FF8A3D, Gold für PRs; Protein blau, Kohlenhydrate gelb, Fett pink, Wasser cyan – überall identisch.
-- Haupt-Buttons `.buttonStyle(.primary)` = weiße Kapsel mit schwarzer Schrift (hell: umgekehrt, `primaryFill`/`onPrimary`),
+- **Verlaufs-Karte** `.highlightCard()` (bzw. `.card(highlighted:)`) für das Wichtigste eines Bildschirms (Heute-Training,
+  heutiger Plantag, Wochenvolumen, laufendes Training). Darin gilt das helle Farbschema (dunkle Schrift) und
+  `\.isOnHighlight == true`: Haupt-Button wird schwarze Kapsel, Zeilen/Chips `Theme.onHighlightSurface`, Overline dunkel.
+- Haupt-Buttons `.buttonStyle(.primary)` = Verlaufs-Kapsel mit schwarzer Schrift (auf Verlaufs-Karten schwarz/weiß),
   Nebenaktionen `.secondary` = graue Kapsel.
-- Typo: Texte/Titel in SF Pro (bold/heavy), nur Zahlen `Font.number(_:)` (SF Pro Rounded, monospaced).
-  Titel: `.screenTitle`, `.cardTitle`, `.sectionTitle`.
-- Karten über `.card()` (flach, ohne Rand). Hervorhebung über Inhalt (Overline, Button), nicht über Leuchten.
+- Kennzahl-Kacheln `StatTile` sind hell (weiß, `surface: Theme.mint` oder `Theme.lavender`) mit dunkler Schrift.
+- Tab-Leiste: Verlaufs-Kapsel, dunkle Symbole ohne Beschriftung (Punkt unter aktivem Tab), schwarzes rundes „+“.
+- Typo: Texte in SF Pro, Überschriften **heavy + kursiv** (`.screenTitle`, `.cardTitle`, `.sectionTitle`, `.heroTitle`;
+  Navigationstitel kursiv über `UINavigationBar.appearance()` in `GymTrackerApp`). Zahlen `Font.number(_:)` (SF Pro Rounded, monospaced).
+- Normale Karten über `.card()` (flach, ohne Rand).
 - Tippflächen ≥ 56 pt (`Metrics.minTap`), Haupt-Buttons `.buttonStyle(.primary)`.
 - Jede Aktion bekommt Animation + Haptik (`Haptics`). Alle Animationen respektieren „Bewegung reduzieren“.
 - Leere Zustände immer mit `EmptyStateView` (Symbol + Text + nächster Schritt).
@@ -133,3 +139,6 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
       (Ernährung › Diagramm-Knopf oben rechts, Fortschritt › Ernährung).
     - `MuscleInsights`: Erholung (72/48/36 h je Muskelgröße, ×0,75 bei < 4 Sätzen, ×1,25 bei > 8) und Sätze pro Woche
       (Ziel 10–20) → `MuscleDetailView` (aus Körperkarte, Muskelliste, 3D-Vollbild).
+11. ✅ (v1.0 Beta) Teststart: `BetaSmokeTests` spielt einen echten Erststart ohne Demo-Daten durch (Grunddaten, Plan für
+    alle Ausrüstungen, Training starten/abschließen/Rekorde, Verwerfen, Essen/Wasser, Ziele, Sicherung → neues Gerät).
+    Beim Verlassen der App wird sofort gespeichert (`scenePhase` ≠ active). Neues Design Mint → Lavendel (siehe Design-Regeln).

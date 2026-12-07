@@ -7,6 +7,10 @@ struct StatTile: View {
     let value: String
     var unit: String = ""
     var tint: Color = Theme.accent
+    /// Helle Kachel-Fläche (wie die Chips der Vorlage): weiß, `Theme.mint` oder `Theme.lavender`.
+    var surface: Color = StatTile.defaultSurface
+
+    static let defaultSurface = Color(light: 0xEDEDF2, dark: 0xF4F4F7)
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -34,9 +38,11 @@ struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.m)
+        // Dunkle Schrift auf der hellen Kachel.
+        .environment(\.colorScheme, .light)
         .background(
             RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous)
-                .fill(Theme.cardRaised)
+                .fill(surface)
         )
         .accessibilityElement(children: .combine)
     }
@@ -46,6 +52,7 @@ struct StatTile: View {
 struct MuscleChip: View {
     let muscle: Muscle
     var isPrimary = true
+    @Environment(\.isOnHighlight) private var isOnHighlight
 
     var body: some View {
         Text(muscle.title)
@@ -53,7 +60,7 @@ struct MuscleChip: View {
             .foregroundStyle(isPrimary ? Theme.accent : Theme.textSecondary)
             .padding(.horizontal, Spacing.s + 2)
             .padding(.vertical, Spacing.xs + 1)
-            .background(Capsule().fill(isPrimary ? Theme.accent.opacity(0.14) : Theme.cardRaised))
+            .background(Capsule().fill(isOnHighlight ? Theme.onHighlightSurface : (isPrimary ? Theme.accent.opacity(0.14) : Theme.cardRaised)))
     }
 }
 

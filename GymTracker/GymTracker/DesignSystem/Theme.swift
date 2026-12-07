@@ -32,27 +32,50 @@ extension Color {
 enum Theme {
     // Flächen
     static let background = Color(light: 0xF2F2F7, dark: 0x000000)
-    static let card = Color(light: 0xFFFFFF, dark: 0x1C1C1E)
-    static let cardRaised = Color(light: 0xF2F2F7, dark: 0x2C2C2E)
-    static let stroke = Color(light: 0xE5E5EA, dark: 0x38383A)
+    static let card = Color(light: 0xFFFFFF, dark: 0x1A1A1E)
+    static let cardRaised = Color(light: 0xF2F2F7, dark: 0x2A2A30)
+    static let stroke = Color(light: 0xE5E5EA, dark: 0x34343A)
+
+    /// Fläche für Zeilen/Chips innerhalb von Verlaufs-Karten.
+    static let onHighlightSurface = Color.white.opacity(0.55)
 
     // Text
     static let textPrimary = Color(light: 0x000000, dark: 0xFFFFFF)
     static let textSecondary = Color(light: 0x6C6C70, dark: 0x98989F)
     static let textTertiary = Color(light: 0xAEAEB2, dark: 0x636366)
 
+    // Marke: Mint → Lavendel (v1.0, nach Vorlage des Nutzers)
+    /// Mint, hell und pastellig. Flächen, Verläufe, Muskeln.
+    static let mint = Color(hex: 0x9EF0DA)
+    /// Lavendel, zweite Verlaufsfarbe.
+    static let lavender = Color(hex: 0xC6C2F8)
+    /// Markenverlauf für Hervorhebungs-Karten, Tab-Leiste und Haupt-Buttons.
+    static let brandGradient = LinearGradient(
+        colors: [Color(hex: 0x9EF0DA), Color(hex: 0xB4DCEB), Color(hex: 0xC6C2F8)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+    /// Gleicher Verlauf, waagrecht (Tab-Leiste, Buttons).
+    static let brandGradientHorizontal = LinearGradient(
+        colors: [Color(hex: 0x9EF0DA), Color(hex: 0xC6C2F8)],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+
     // Akzente
-    /// Grün (gedämpftes Lime, kein Neon): Fortschritt, erledigt, aktive Muskeln. Für Text und Symbole.
-    /// Sparsam einsetzen – Hauptaktionen sind schwarz/weiß (`primaryFill`).
-    static let accent = Color(light: 0x3E7A0E, dark: 0xB4E05A)
-    /// Grün für Flächen (Häkchen, Balken, Muskeln).
-    static let accentFill = Color(light: 0x8DC63F, dark: 0xB4E05A)
-    /// Text auf Akzent-Flächen.
+    /// Mint für Text und Symbole (im Hellmodus dunkles Petrol, damit es lesbar bleibt).
+    static let accent = Color(light: 0x0F7F6C, dark: 0x9EF0DA)
+    /// Mint für Flächen (Häkchen, Balken, Muskeln).
+    static let accentFill = Color(light: 0x5FD8BC, dark: 0x9EF0DA)
+    /// Lavendel für Text/Symbole (zweite Akzentfarbe).
+    static let accent2 = Color(light: 0x5B54C9, dark: 0xC6C2F8)
+    /// Text auf Mint-, Lavendel- und Verlaufsflächen.
     static let onAccent = Color(hex: 0x0B0B0F)
-    /// Haupt-Buttons wie bei Nike/Apple: weiß im Dunkel-, schwarz im Hellmodus.
-    static let primaryFill = Color(light: 0x000000, dark: 0xFFFFFF)
+    /// Haupt-Buttons auf normalen Flächen: Markenverlauf mit schwarzer Schrift.
+    /// Auf Verlaufs-Karten: schwarze Kapsel mit weißer Schrift (wie „Start Now“).
+    static let primaryFill = Color(hex: 0x0B0B0F)
     /// Text auf `primaryFill`.
-    static let onPrimary = Color(light: 0xFFFFFF, dark: 0x000000)
+    static let onPrimary = Color(hex: 0xFFFFFF)
     /// Warmes Orange: Streaks und Feuer.
     static let streak = Color(light: 0xF26A1B, dark: 0xFF8A3D)
 
@@ -121,10 +144,13 @@ extension Font {
         .system(size: size, weight: weight, design: .rounded).monospacedDigit()
     }
 
-    // Texte in SF Pro (wie Apple/Nike), nur Zahlen gerundet.
-    static let screenTitle = Font.system(.largeTitle, design: .default, weight: .heavy)
-    static let cardTitle = Font.system(.title3, design: .default, weight: .bold)
-    static let sectionTitle = Font.system(.title3, design: .default, weight: .bold)
+    // Texte in SF Pro, nur Zahlen gerundet.
+    // Überschriften fett und kursiv (sportlich, wie in der Vorlage).
+    static let screenTitle = Font.system(.largeTitle, design: .default, weight: .heavy).italic()
+    static let cardTitle = Font.system(.title3, design: .default, weight: .heavy).italic()
+    static let sectionTitle = Font.system(.title3, design: .default, weight: .heavy).italic()
+    /// Große Überschrift in Hervorhebungs-Karten.
+    static let heroTitle = Font.system(size: 32, weight: .black).italic()
     static let label = Font.system(.subheadline, design: .default, weight: .medium)
     static let overline = Font.system(.caption, design: .default, weight: .semibold)
 }

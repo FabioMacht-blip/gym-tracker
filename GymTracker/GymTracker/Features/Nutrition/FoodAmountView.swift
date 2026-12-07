@@ -92,7 +92,7 @@ struct FoodAmountView: View {
                 Overline(text: food.brand)
             }
             Text(food.name)
-                .font(.system(size: 26, weight: .bold))
+                .font(.system(size: 26, weight: .heavy).italic())
                 .foregroundStyle(Theme.textPrimary)
             HStack {
                 Text("\(Fmt.number(food.kcalPer100g)) kcal pro 100 \(food.unit)")

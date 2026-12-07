@@ -141,7 +141,7 @@ struct BadgeDetailView: View {
                     )
                 VStack(spacing: Spacing.s) {
                     Text(badge.title)
-                        .font(.system(size: 30, weight: .bold))
+                        .font(.system(size: 30, weight: .heavy).italic())
                         .foregroundStyle(Theme.textPrimary)
                         .multilineTextAlignment(.center)
                     Text(badge.detail)

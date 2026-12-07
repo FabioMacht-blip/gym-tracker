@@ -142,7 +142,7 @@ struct TodayView: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Theme.textSecondary)
                 Text(model.displayName)
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.system(size: 26, weight: .heavy).italic())
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -171,7 +171,7 @@ struct TodayView: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Text(day.name)
-                    .font(.system(size: 32, weight: .bold))
+                    .font(.heroTitle)
                     .foregroundStyle(Theme.textPrimary)
                 Text("\(day.sortedExercises.count) Übungen · \(day.totalSets) Sätze")
                     .font(.subheadline)
@@ -210,12 +210,12 @@ struct TodayView: View {
                 }
                 .buttonStyle(.primary)
             }
-            .card(padding: Spacing.l + 2)
+            .highlightCard(padding: Spacing.l + 2)
         } else {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Overline(text: "Ruhetag · \(model.dateLine)", color: Theme.water)
                 Text("Erholung ist Training")
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.heroTitle)
                     .foregroundStyle(Theme.textPrimary)
                 Text("Muskeln wachsen in der Pause. Trink genug, iss dein Protein und schlaf gut – morgen geht's weiter.")
                     .font(.subheadline)
@@ -231,7 +231,7 @@ struct TodayView: View {
                 }
                 .buttonStyle(.secondary)
             }
-            .card(padding: Spacing.l + 2)
+            .highlightCard(padding: Spacing.l + 2)
         }
     }
 
@@ -241,7 +241,7 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Overline(text: "Los geht's", color: Theme.accent)
             Text("Dein Trainingsplan")
-                .font(.system(size: 28, weight: .bold))
+                .font(.heroTitle)
                 .foregroundStyle(Theme.textPrimary)
             Text("Beantworte ein paar Fragen – die App erstellt dir einen Plan, der zu deinem Ziel, deinen Tagen und deiner Ausrüstung passt.")
                 .font(.subheadline)
@@ -254,7 +254,7 @@ struct TodayView: View {
             }
             .buttonStyle(.primary)
         }
-        .card(padding: Spacing.l + 2)
+        .highlightCard(padding: Spacing.l + 2)
     }
 
     // MARK: Monat

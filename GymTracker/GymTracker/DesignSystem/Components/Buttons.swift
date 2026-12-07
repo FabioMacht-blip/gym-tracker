@@ -1,22 +1,44 @@
 import SwiftUI
 
-/// Großer Haupt-Button wie bei Nike/Apple: weiß auf Schwarz (Hellmodus umgekehrt), ohne Leuchten.
+/// Großer Haupt-Button: Mint-Lavendel-Verlauf mit schwarzer Schrift.
+/// Auf Verlaufs-Karten (`.highlightCard()`) automatisch schwarze Kapsel mit weißer Schrift.
+/// Mit `fill` lässt sich eine feste Farbe erzwingen.
 struct PrimaryButtonStyle: ButtonStyle {
-    var fill: Color = Theme.primaryFill
-    var foreground: Color = Theme.onPrimary
+    var fill: Color?
+    var foreground: Color?
 
     func makeBody(configuration: Configuration) -> some View {
+        PrimaryButtonBody(configuration: configuration, fill: fill, foreground: foreground)
+    }
+}
+
+private struct PrimaryButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let fill: Color?
+    let foreground: Color?
+    @Environment(\.isOnHighlight) private var isOnHighlight
+
+    var body: some View {
         configuration.label
             .font(.system(.headline, design: .default, weight: .bold))
-            .foregroundStyle(foreground)
+            .foregroundStyle(foreground ?? (isOnHighlight ? Theme.onPrimary : Theme.onAccent))
             .frame(maxWidth: .infinity, minHeight: Metrics.minTap)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(fill)
-            )
+            .background(background)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+
+    @ViewBuilder
+    private var background: some View {
+        let shape = Capsule(style: .continuous)
+        if let fill {
+            shape.fill(fill)
+        } else if isOnHighlight {
+            shape.fill(Theme.primaryFill)
+        } else {
+            shape.fill(Theme.brandGradientHorizontal)
+        }
     }
 }
 

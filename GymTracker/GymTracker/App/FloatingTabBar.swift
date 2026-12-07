@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Schwebende Tab-Leiste mit großem „+“ in der Mitte für schnelles Erfassen.
+/// Schwebende Tab-Leiste: Mint-Lavendel-Kapsel mit dunklen Symbolen und schwarzem „+“ in der Mitte.
 struct FloatingTabBar: View {
     @Binding var selection: AppTab
     var onPlus: () -> Void
@@ -19,9 +19,7 @@ struct FloatingTabBar: View {
         .frame(height: Self.height)
         .background(
             Capsule(style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(Capsule(style: .continuous).fill(Theme.card.opacity(0.75)))
-                .overlay(Capsule(style: .continuous).strokeBorder(Theme.stroke.opacity(0.5), lineWidth: 0.5))
+                .fill(Theme.brandGradientHorizontal)
                 .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
         )
         .padding(.horizontal, Spacing.l)
@@ -34,18 +32,21 @@ struct FloatingTabBar: View {
             Haptics.selection()
             withAnimation(.snappy(duration: 0.25)) { selection = tab }
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Image(systemName: tab.icon)
-                    .font(.system(size: 19, weight: isSelected ? .bold : .medium))
+                    .font(.system(size: 20, weight: isSelected ? .heavy : .semibold))
                     .symbolEffect(.bounce, value: isSelected)
-                Text(tab.title)
-                    .font(.system(size: 10, weight: .medium))
+                // Kleiner Punkt unter dem aktiven Tab statt Beschriftung (wie in der Vorlage).
+                Circle()
+                    .frame(width: 5, height: 5)
+                    .opacity(isSelected ? 1 : 0)
             }
-            .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textTertiary)
+            .foregroundStyle(Theme.onAccent.opacity(isSelected ? 1 : 0.5))
             .frame(maxWidth: .infinity, minHeight: Metrics.minTap)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(tab.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -57,7 +58,7 @@ struct FloatingTabBar: View {
             Image(systemName: "plus")
                 .font(.system(size: 24, weight: .heavy))
                 .foregroundStyle(Theme.onPrimary)
-                .frame(width: 52, height: 52)
+                .frame(width: 54, height: 54)
                 .background(Circle().fill(Theme.primaryFill))
         }
         .buttonStyle(PressScaleStyle())

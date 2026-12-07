@@ -34,6 +34,7 @@ struct ExerciseRow: View {
     var detail: String
     var trailing: String?
     var thumbnailSize: CGFloat = 52
+    @Environment(\.isOnHighlight) private var isOnHighlight
 
     var body: some View {
         HStack(spacing: Spacing.m) {
@@ -41,7 +42,7 @@ struct ExerciseRow: View {
                 .padding(.vertical, 4)
                 .frame(width: thumbnailSize, height: thumbnailSize)
                 .background(
-                    RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(Theme.cardRaised)
+                    RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(isOnHighlight ? Theme.onHighlightSurface : Theme.cardRaised)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
@@ -118,6 +119,10 @@ struct MiniBars: View {
 
     @State private var appeared = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isOnHighlight) private var isOnHighlight
+
+    private var highlightBar: Color { isOnHighlight ? Theme.primaryFill : tint }
+    private var idleBar: Color { isOnHighlight ? Color.white.opacity(0.55) : Theme.muscleIdle }
 
     var body: some View {
         let maxValue = max(values.max() ?? 1, 1)
@@ -130,7 +135,7 @@ struct MiniBars: View {
                         VStack {
                             Spacer(minLength: 0)
                             RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .fill(isLast ? tint : Theme.muscleIdle)
+                                .fill(isLast ? highlightBar : idleBar)
                                 .frame(height: max(4, geo.size.height * (appeared ? fraction : 0)))
                         }
                     }
@@ -141,7 +146,7 @@ struct MiniBars: View {
                     ForEach(labels.indices, id: \.self) { index in
                         Text(labels[index])
                             .font(.system(size: 9, weight: .semibold, design: .rounded))
-                            .foregroundStyle(index == labels.count - 1 ? Theme.accent : Theme.textTertiary)
+                            .foregroundStyle(index == labels.count - 1 ? (isOnHighlight ? Theme.onAccent : Theme.accent) : (isOnHighlight ? Theme.onAccent.opacity(0.5) : Theme.textTertiary))
                             .frame(maxWidth: .infinity)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -173,9 +178,9 @@ struct AvatarView: View {
             .font(.system(size: size * 0.42, weight: .bold))
             .foregroundStyle(Theme.onAccent)
             .frame(width: size, height: size)
-            .background(Circle().fill(Theme.accentFill))
+            .background(Circle().fill(Theme.brandGradient))
             .overlay(Circle().strokeBorder(Theme.background, lineWidth: 2))
-            .overlay(Circle().strokeBorder(Theme.accentFill.opacity(0.5), lineWidth: 1).padding(-3))
+            .overlay(Circle().strokeBorder(Theme.mint.opacity(0.6), lineWidth: 1.5).padding(-3))
     }
 }
 

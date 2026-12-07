@@ -70,7 +70,7 @@ struct StreakDetailView: View {
                 StreakFlame(count: streak.current, size: 54)
                     .padding(.top, Spacing.xl)
                 Text(streak.headline)
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.system(size: 28, weight: .heavy).italic())
                     .foregroundStyle(Theme.textPrimary)
                 HStack(spacing: Spacing.s) {
                     StatTile(icon: "flame.fill", title: "Aktuell", value: "\(streak.current)", unit: "Wo.", tint: Theme.streak)
