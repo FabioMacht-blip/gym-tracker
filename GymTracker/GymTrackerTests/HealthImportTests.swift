@@ -27,7 +27,7 @@ final class HealthImportTests: XCTestCase {
             activeKcal: [210.2, 95],
             restingHeartRate: [54, 58],
             hrv: [48.6, 61.4],
-            sleep: [3 * 3600, 2.5 * 3600, 1.5 * 3600],
+            sleep: [10_800, 9_000, 5_400],
             weightKg: [78.44],
             bodyFat: [0.185],
             systolic: [124],
@@ -93,7 +93,7 @@ final class HealthImportTests: XCTestCase {
     // MARK: Speichern
 
     func testApplyUpdatesOneDayAndKeepsOtherValues() throws {
-        HealthImport.receive(HealthPayload(steps: [1200], sleep: [27_000], hrv: [60]), context: context, now: now)
+        HealthImport.receive(HealthPayload(steps: [1200], hrv: [60], sleep: [27_000]), context: context, now: now)
         let later = now.addingTimeInterval(14 * 3600)
         HealthImport.receive(HealthPayload(steps: [9800], activeKcal: [480]), context: context, now: later)
 
