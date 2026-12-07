@@ -263,9 +263,10 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
         for (muscle, node) in regionNodes {
             let level = min(max(intensity[muscle] ?? 0, 0), 1)
             let isSelected = muscle == selected
-            let mix = level > 0 ? 0.35 + 0.65 * level : 0
+            // Wenig trainiert = nur leicht getönt, viel trainiert = volles Lime.
+            let mix = level > 0 ? 0.12 + 0.88 * level : 0
             let diffuse = Self.blend(muscleBase, Self.lime, mix)
-            let glow = isSelected ? 0.75 : (level > 0 ? 0.12 + 0.4 * level : 0)
+            let glow = isSelected ? 0.75 : (level > 0.3 ? 0.45 * level : 0)
             let emission = glow > 0 ? Self.lime.withAlphaComponent(1).scaled(glow) : UIColor.black
             let material = node.geometry?.firstMaterial ?? SCNMaterial()
             Self.configure(material, diffuse: isSelected ? Self.lime : diffuse, emission: emission, shininess: 0.3)

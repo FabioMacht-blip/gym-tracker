@@ -24,6 +24,10 @@ shot() {
   echo "Screenshot: ${PREFIX}-${name}.png"
 }
 
+# Aufwärmen: Der erste Start im frischen Simulator ist sehr langsam (Shader, Caches).
+xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" -demoData -initialTab fortschritt >/dev/null || true
+sleep 25
+
 shot 01-heute           -initialTab heute -appearance dark
 shot 02-heute-unten     -initialTab heute -appearance dark -scrollToBottom YES
 shot 03-training        -initialTab training -appearance dark
