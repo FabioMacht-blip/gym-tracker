@@ -227,7 +227,8 @@ struct TrainingView: View {
                     message: "Für diese Muskelgruppe gibt es noch keine Übung. Die große Übungsbibliothek kommt mit dem nächsten Update."
                 )
             }
-            ForEach(filteredExercises) { exercise in
+            // Nur eine Auswahl zeigen – alle ~100 Übungen auf einmal mit Figur wären zu langsam.
+            ForEach(filteredExercises.prefix(5)) { exercise in
                 ExerciseRow(
                     name: exercise.name,
                     primary: exercise.primaryMuscles,
@@ -235,6 +236,14 @@ struct TrainingView: View {
                     detail: exercise.primaryMuscles.map(\.title).joined(separator: ", "),
                     trailing: nil
                 )
+            }
+            if filteredExercises.count > 5 {
+                NavigationLink {
+                    ExerciseLibraryView(focus: focus)
+                } label: {
+                    Label("Alle \(filteredExercises.count) Übungen", systemImage: "list.bullet")
+                }
+                .buttonStyle(SecondaryButtonStyle())
             }
         }
         .card()
@@ -283,6 +292,70 @@ struct TrainingView: View {
             }
         }
         .card()
+    }
+}
+
+/// Vollständige Übungsbibliothek mit Suche (lazy geladen).
+struct ExerciseLibraryView: View {
+    @Query(sort: \Exercise.name) private var exercises: [Exercise]
+    @State private var focus: MuscleGroup?
+    @State private var search = ""
+
+    init(focus: MuscleGroup? = nil) {
+        _focus = State(initialValue: focus)
+    }
+
+    private var filtered: [Exercise] {
+        let query = search.trimmingCharacters(in: .whitespaces).lowercased()
+        return exercises.filter { exercise in
+            let matchesGroup = focus.map { group in exercise.primaryMuscles.contains { group.muscles.contains($0) } } ?? true
+            let matchesSearch = query.isEmpty || exercise.name.lowercased().contains(query)
+            return matchesGroup && matchesSearch
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: Spacing.s, pinnedViews: []) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Spacing.m) {
+                        ForEach(MuscleGroup.allCases) { group in
+                            Button {
+                                Haptics.selection()
+                                withAnimation(.snappy) { focus = focus == group ? nil : group }
+                            } label: {
+                                MuscleGroupCircle(group: group, isSelected: focus == group)
+                            }
+                            .buttonStyle(PressScaleStyle())
+                        }
+                    }
+                    .padding(.vertical, Spacing.s)
+                }
+                .scrollClipDisabled()
+
+                if filtered.isEmpty {
+                    EmptyStateView(icon: "magnifyingglass", title: "Nichts gefunden", message: "Probier einen anderen Namen oder eine andere Muskelgruppe.")
+                }
+                ForEach(filtered) { exercise in
+                    ExerciseRow(
+                        name: exercise.name,
+                        primary: exercise.primaryMuscles,
+                        secondary: exercise.secondaryMuscles,
+                        detail: exercise.primaryMuscles.map(\.title).joined(separator: ", "),
+                        trailing: nil
+                    )
+                    .padding(.horizontal, Spacing.m)
+                    .padding(.vertical, Spacing.xs)
+                    .background(RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous).fill(Theme.card))
+                }
+            }
+            .padding(.horizontal, Spacing.screen)
+            .padding(.bottom, Spacing.l)
+        }
+        .screenBackground()
+        .floatingTabBarInset()
+        .navigationTitle("Übungen")
+        .searchable(text: $search, prompt: "Übung suchen")
     }
 }
 

@@ -19,7 +19,7 @@ shot() {
   local name="$1"; shift
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" \
     -demoData -AppleLanguages "(de)" -AppleLocale de_DE "$@" >/dev/null
-  sleep 6
+  sleep "${WAIT:-8}"
   xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-${name}.png" >/dev/null
   echo "Screenshot: ${PREFIX}-${name}.png"
 }
@@ -38,8 +38,8 @@ shot 11-schnell         -initialTab schnell -appearance dark
 shot 12-training-hell   -initialTab training -appearance light
 shot 13-essen           -initialTab essen -appearance dark
 shot 14-profil-unten    -initialTab profil -appearance dark -scrollToBottom YES
-shot 15-live            -initialTab live -appearance dark
-shot 16-einrichtung     -initialTab einrichtung -appearance dark
-shot 17-koerper         -initialTab koerper -appearance dark
+WAIT=16 shot 15-live            -initialTab live -appearance dark
+WAIT=16 shot 16-einrichtung     -initialTab einrichtung -appearance dark
+WAIT=16 shot 17-koerper         -initialTab koerper -appearance dark
 
 xcrun simctl shutdown "$UDID" || true

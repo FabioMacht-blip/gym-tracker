@@ -126,7 +126,7 @@ struct LiveWorkoutView: View {
             }
             .onAppear {
                 loadHints()
-                RestTimer.requestPermission()
+                if !DemoData.isEnabled { RestTimer.requestPermission() }
             }
             .onDisappear { timer.stop() }
         }
