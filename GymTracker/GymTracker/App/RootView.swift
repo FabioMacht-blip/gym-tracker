@@ -45,6 +45,7 @@ struct RootView: View {
     @Query private var profiles: [UserProfile]
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var activePlans: [WorkoutPlan]
     @State private var coordinator = WorkoutCoordinator()
+    @State private var undo = UndoCenter()
     @State private var showsOnboarding = false
     private let initialTab: String
     @State private var selection: AppTab
@@ -92,8 +93,15 @@ struct RootView: View {
                     .toolbar(.hidden, for: .tabBar)
             }
             .overlay(alignment: .bottom) {
-                FloatingTabBar(selection: $selection) { showsQuickAdd = true }
-                    .padding(.bottom, Spacing.xs)
+                VStack(spacing: Spacing.s) {
+                    if let toast = undo.toast {
+                        UndoToastView(toast: toast, onUndo: { undo.undo() }, onClose: { undo.dismiss() })
+                            .id(toast.id)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    FloatingTabBar(selection: $selection) { showsQuickAdd = true }
+                }
+                .padding(.bottom, Spacing.xs)
             }
             .ignoresSafeArea(.keyboard)
             .sheet(isPresented: $showsQuickAdd, onDismiss: {
@@ -135,6 +143,7 @@ struct RootView: View {
                     .interactiveDismissDisabled()
             }
             .environment(coordinator)
+            .environment(undo)
             .task { handleLaunch() }
         }
     }

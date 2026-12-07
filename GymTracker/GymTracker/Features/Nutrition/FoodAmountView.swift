@@ -11,6 +11,7 @@ struct FoodAmountView: View {
     var onDone: () -> Void
 
     @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undo: UndoCenter?
     @State private var amount: Double = 100
     @State private var mealType: MealType = .snack
     @State private var drinkMode: DrinkMode = .food
@@ -292,12 +293,21 @@ struct FoodAmountView: View {
         } else {
             let mode = showsDrinkMode ? drinkMode : .food
             if showsDrinkMode { food.drinkModeRaw = mode.rawValue }
+            var created: [any PersistentModel] = []
+            var kcal = 0.0
             if mode.countsFood {
-                context.insert(MealEntry(date: entryDate, mealType: mealType, food: food, grams: amount))
+                let meal = MealEntry(date: entryDate, mealType: mealType, food: food, grams: amount)
+                context.insert(meal)
+                created.append(meal)
+                kcal = meal.kcal
             }
             if mode.countsWater {
-                context.insert(WaterEntry(date: entryDate, milliliters: Int(amount.rounded())))
+                let water = WaterEntry(date: entryDate, milliliters: Int(amount.rounded()))
+                context.insert(water)
+                created.append(water)
             }
+            try? context.save()
+            undo?.recordMeal(created, title: food.name, kcal: kcal, in: context)
         }
         try? context.save()
         Haptics.success()

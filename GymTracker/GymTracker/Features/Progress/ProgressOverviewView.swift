@@ -40,6 +40,7 @@ struct ProgressOverviewView: View {
 
                     TrendsCard(trends: TrendEngine.trends(snapshot.input))
                     recordsCard(histories)
+                    coachCard(histories)
                     bodyMapCard(model)
                     weightCard
                     nutritionCard
@@ -331,6 +332,30 @@ struct ProgressOverviewView: View {
     }
 
     // MARK: Rekorde
+
+    // MARK: Coach
+
+    @ViewBuilder
+    private func coachCard(_ histories: [ExerciseHistory]) -> some View {
+        let insights = PlateauDetector.insights(histories, now: AppClock.now)
+        if !insights.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                SectionHeader(title: "Coach-Hinweise")
+                Text(insights.count == 1 ? "Eine Übung kommt gerade nicht voran." : "\(insights.count) Übungen kommen gerade nicht voran.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                ForEach(insights.prefix(3)) { insight in
+                    NavigationLink {
+                        ExerciseDetailView(exerciseKey: insight.history.key, fallbackName: insight.history.name)
+                    } label: {
+                        PlateauRow(insight: insight)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .card()
+        }
+    }
 
     private func recordsCard(_ histories: [ExerciseHistory]) -> some View {
         let since = Calendar.gym.date(byAdding: .day, value: -60, to: AppClock.now)

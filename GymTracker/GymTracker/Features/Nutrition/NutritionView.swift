@@ -3,6 +3,7 @@ import SwiftUI
 
 struct NutritionView: View {
     @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undo: UndoCenter?
     @Query private var profiles: [UserProfile]
     @Query(sort: \MealEntry.date) private var meals: [MealEntry]
     @Query(sort: \WaterEntry.date) private var water: [WaterEntry]
@@ -267,9 +268,11 @@ struct NutritionView: View {
 
     private func addWater(_ ml: Int) {
         let date = isToday ? AppClock.now : (calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day)
-        context.insert(WaterEntry(date: date, milliliters: ml))
+        let entry = WaterEntry(date: date, milliliters: ml)
+        context.insert(entry)
         try? context.save()
         Haptics.success()
+        undo?.recordWater(entry, in: context)
     }
 }
 

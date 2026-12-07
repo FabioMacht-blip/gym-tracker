@@ -95,6 +95,9 @@ struct HealthCheckInput: Equatable {
     var weeklyWorkoutGoal: Int = 3
     /// Gewichtsveränderung in kg pro Woche (Trend der letzten 4 Wochen).
     var weightRatePerWeek: Double?
+    /// Übungen ohne Fortschritt (`PlateauDetector`), nil ohne genug Trainings.
+    var stalledExercises: Int?
+    var decliningExercises: Int = 0
 }
 
 struct HealthReport {
@@ -143,6 +146,7 @@ enum HealthCheck {
         ratings.append(contentsOf: nutrition)
         if nutrition.isEmpty { missing.append("Essen an mind. 3 Tagen eintragen") }
         if let training = trainingRating(input) { ratings.append(training) }
+        if let progress = progressRating(input) { ratings.append(progress) }
 
         return HealthReport(ratings: ratings, recommendedGoals: recommendedGoals(input), missing: missing)
     }
@@ -450,6 +454,32 @@ enum HealthCheck {
     }
 }
 
+extension HealthCheck {
+    static func progressRating(_ input: HealthCheckInput) -> HealthRating? {
+        guard let stalled = input.stalledExercises else { return nil }
+        let status: RatingStatus
+        let verdict: String
+        let advice: String
+        if input.decliningExercises > 0 {
+            status = .attention
+            verdict = input.decliningExercises == 1 ? "Eine Übung wird schwächer" : "\(input.decliningExercises) Übungen werden schwächer"
+            advice = "Oft ein Zeichen für zu wenig Erholung: Schlaf, Kalorien und Protein prüfen, evtl. eine leichtere Woche."
+        } else if stalled == 0 {
+            status = .good
+            verdict = "Alle Übungen machen Fortschritte"
+            advice = "Die Progression greift – weiter so."
+        } else {
+            status = stalled >= 3 ? .attention : .ok
+            verdict = stalled == 1 ? "Eine Übung steckt fest" : "\(stalled) Übungen stecken fest"
+            advice = "Unter Fortschritt › Coach-Hinweise steht für jede Übung, was hilft."
+        }
+        return HealthRating(id: "progress", category: .training, title: "Kraft-Fortschritt",
+                            value: stalled + input.decliningExercises == 0 ? "✓" : "\(stalled + input.decliningExercises)",
+                            status: status, verdict: verdict, advice: advice,
+                            reference: "Stillstand = 3 Trainings ohne neuen Bestwert")
+    }
+}
+
 // MARK: - Aus den gespeicherten Daten
 
 extension HealthCheckInput {
@@ -500,6 +530,12 @@ extension HealthCheckInput {
             let days = max(7, now.timeIntervalSince(windowStart) / 86_400)
             let count = finished.filter { $0.startDate >= windowStart }.count
             input.workoutsPerWeek = Double(count) / (days / 7)
+        }
+        let histories = ExerciseHistoryEngine.histories(SessionLog.logs(from: finished, now: now))
+        if histories.contains(where: { $0.days.count >= PlateauDetector.stalledAfter + 2 }) {
+            let insights = PlateauDetector.insights(histories, now: now)
+            input.decliningExercises = insights.filter { $0.kind == .declining }.count
+            input.stalledExercises = insights.count - input.decliningExercises
         }
         return input
     }

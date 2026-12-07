@@ -9,6 +9,7 @@ struct TodayView: View {
     @State private var showsWizard = false
 
     @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undo: UndoCenter?
     @Query private var profiles: [UserProfile]
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var activePlans: [WorkoutPlan]
     @Query(sort: \WorkoutSession.startDate, order: .reverse) private var sessions: [WorkoutSession]
@@ -402,9 +403,11 @@ struct TodayView: View {
     }
 
     private func addWater(_ ml: Int) {
-        context.insert(WaterEntry(date: AppClock.now, milliliters: ml))
+        let entry = WaterEntry(date: AppClock.now, milliliters: ml)
+        context.insert(entry)
         try? context.save()
         Haptics.success()
+        undo?.recordWater(entry, in: context)
     }
 
     // MARK: Abzeichen

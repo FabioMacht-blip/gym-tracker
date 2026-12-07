@@ -1,0 +1,75 @@
+name: Ideen prüfen
+
+# Baut und testet Ideen-Zweige, ohne etwas zu veröffentlichen (die App-Datei bleibt unverändert).
+on:
+  push:
+    branches: ["ideen/**"]
+
+concurrency:
+  group: ideen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: GymTracker
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode-Version anzeigen
+        run: xcodebuild -version
+
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+
+      - name: Xcode-Projekt erzeugen
+        run: xcodegen generate
+
+      - name: Simulator auswählen
+        id: sim
+        run: |
+          pick() {
+            xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          name = sys.argv[1]
+          devices = json.load(sys.stdin)['devices']
+          found = [d for runtime, items in devices.items() if 'iOS' in runtime for d in items if d['name'] == name]
+          print(found[-1]['udid'] if found else '')
+          " "$1"
+          }
+          LARGE=$(pick "iPhone 16 Pro")
+          SMALL=$(pick "iPhone SE (3rd generation)")
+          [ -z "$SMALL" ] && SMALL=$(pick "iPhone 16e")
+          echo "large=$LARGE" >> "$GITHUB_OUTPUT"
+          echo "small=$SMALL" >> "$GITHUB_OUTPUT"
+          echo "Groß: $LARGE  Klein: $SMALL"
+          test -n "$LARGE"
+
+      - name: Für Simulator bauen
+        run: |
+          xcodebuild build-for-testing \
+            -project GymTracker.xcodeproj \
+            -scheme GymTracker \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.large }}" \
+            -derivedDataPath build-sim \
+            -quiet
+
+      - name: Unit-Tests
+        id: tests
+        continue-on-error: true
+        run: |
+          xcodebuild test-without-building \
+            -project GymTracker.xcodeproj \
+            -scheme GymTracker \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.large }}" \
+            -derivedDataPath build-sim 2>&1 | tee test.log | grep -E "Test Case .*(passed|failed)|error:|Executed" || true
+          grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" test.log
+
+      - name: Testergebnis prüfen
+        if: steps.tests.outcome == 'failure'
+        run: |
+          echo "::error::Unit-Tests fehlgeschlagen"
+          exit 1

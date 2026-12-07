@@ -9,6 +9,7 @@ struct QuickAddSheet: View {
     var onMeasurements: () -> Void
 
     @Environment(\.modelContext) private var context
+    @Environment(UndoCenter.self) private var undo: UndoCenter?
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \BodyMeasurement.date, order: .reverse) private var measurements: [BodyMeasurement]
 
@@ -113,10 +114,12 @@ struct QuickAddSheet: View {
     }
 
     private func addWater(_ ml: Int) {
-        context.insert(WaterEntry(date: AppClock.now, milliliters: ml))
+        let entry = WaterEntry(date: AppClock.now, milliliters: ml)
+        context.insert(entry)
         try? context.save()
         Haptics.success()
         showSaved("+\(ml) ml")
+        undo?.recordWater(entry, in: context)
     }
 
     private func saveWeight() {

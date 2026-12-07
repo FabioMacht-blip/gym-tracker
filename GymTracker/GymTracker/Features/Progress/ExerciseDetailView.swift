@@ -23,6 +23,9 @@ struct ExerciseDetailView: View {
             VStack(spacing: Spacing.l) {
                 if let history {
                     header(history)
+                    if let insight = PlateauDetector.insight(for: history, now: AppClock.now) {
+                        PlateauCard(insight: insight, showsName: false)
+                    }
                     chartCard(history)
                     recordsGrid(history)
                     historyList(history)
