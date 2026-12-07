@@ -7,39 +7,72 @@ struct NutritionView: View {
     @Query(sort: \MealEntry.date) private var meals: [MealEntry]
     @Query(sort: \WaterEntry.date) private var water: [WaterEntry]
 
+    @State private var day: Date = AppClock.now
+    @State private var addRequest: AddRequest?
+    @State private var editing: MealEntry?
+
+    private struct AddRequest: Identifiable {
+        let id = UUID()
+        let mealType: MealType
+        var scanner = false
+    }
+
     private var calendar: Calendar { .gym }
-    private var todaysMeals: [MealEntry] { meals.filter { calendar.isDate($0.date, inSameDayAs: AppClock.now) } }
+    private var isToday: Bool { calendar.isDate(day, inSameDayAs: AppClock.now) }
+    private var todaysMeals: [MealEntry] { meals.filter { calendar.isDate($0.date, inSameDayAs: day) } }
     private var waterToday: Int {
-        water.filter { calendar.isDate($0.date, inSameDayAs: AppClock.now) }.reduce(0) { $0 + $1.milliliters }
+        water.filter { calendar.isDate($0.date, inSameDayAs: day) }.reduce(0) { $0 + $1.milliliters }
     }
 
     var body: some View {
         let profile = profiles.first
-        let kcal = todaysMeals.reduce(0) { $0 + $1.kcal }
+        let totals = todaysMeals.macros
+        let kcal = totals.kcal
         let calorieGoal = Double(profile?.calorieGoal ?? 2600)
 
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.l) {
+                    daySwitcher
+
                     VStack(spacing: Spacing.l) {
                         ZStack {
                             ProgressRing(progress: kcal / calorieGoal, color: Theme.calories, lineWidth: 18)
                                 .frame(width: 180, height: 180)
                             VStack(spacing: 0) {
-                                AnimatedNumber(value: max(calorieGoal - kcal, 0), font: .number(40))
+                                AnimatedNumber(value: abs(calorieGoal - kcal), font: .number(40))
                                     .foregroundStyle(Theme.textPrimary)
                                 Text(kcal > calorieGoal ? "kcal drüber" : "kcal übrig")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(Theme.textSecondary)
+                                Text("\(Fmt.number(kcal)) / \(Fmt.number(calorieGoal))")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Theme.textTertiary)
+                                    .padding(.top, 2)
                             }
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.top, Spacing.s)
 
                         VStack(spacing: Spacing.m) {
-                            MacroBar(title: "Protein", current: todaysMeals.reduce(0) { $0 + $1.protein }, goal: Double(profile?.proteinGoal ?? 150), color: Theme.protein)
-                            MacroBar(title: "Kohlenhydrate", current: todaysMeals.reduce(0) { $0 + $1.carbs }, goal: Double(profile?.carbsGoal ?? 300), color: Theme.carbs)
-                            MacroBar(title: "Fett", current: todaysMeals.reduce(0) { $0 + $1.fat }, goal: Double(profile?.fatGoal ?? 75), color: Theme.fat)
+                            MacroBar(title: "Protein", current: totals.protein, goal: Double(profile?.proteinGoal ?? 150), color: Theme.protein)
+                            MacroBar(title: "Kohlenhydrate", current: totals.carbs, goal: Double(profile?.carbsGoal ?? 300), color: Theme.carbs)
+                            MacroBar(title: "Fett", current: totals.fat, goal: Double(profile?.fatGoal ?? 75), color: Theme.fat)
+                        }
+
+                        HStack(spacing: Spacing.s) {
+                            Button {
+                                addRequest = AddRequest(mealType: .suggested(for: AppClock.now), scanner: true)
+                            } label: {
+                                Label("Scannen", systemImage: "barcode.viewfinder")
+                            }
+                            .buttonStyle(.primary)
+                            Button {
+                                addRequest = AddRequest(mealType: .suggested(for: AppClock.now))
+                            } label: {
+                                Label("Suchen", systemImage: "magnifyingglass")
+                            }
+                            .buttonStyle(.secondary)
                         }
                     }
                     .card()
@@ -57,7 +90,58 @@ struct NutritionView: View {
             .floatingTabBarInset()
             .navigationTitle("Ernährung")
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
+            .sheet(item: $addRequest) { request in
+                AddFoodView(mealType: request.mealType, day: day, startsWithScanner: request.scanner)
+            }
+            .sheet(item: $editing) { entry in
+                NavigationStack {
+                    if let food = entry.food {
+                        FoodAmountView(food: food, entry: entry, day: day) { editing = nil }
+                    }
+                }
+            }
         }
+    }
+
+    // MARK: Tag wählen
+
+    private var daySwitcher: some View {
+        HStack {
+            dayButton("chevron.left", offset: -1)
+            Spacer()
+            VStack(spacing: 0) {
+                Text(isToday ? "Heute" : Fmt.weekdayDayMonth(day))
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                if !isToday {
+                    Button("Zurück zu heute") {
+                        withAnimation(.snappy) { day = AppClock.now }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                }
+            }
+            Spacer()
+            dayButton("chevron.right", offset: 1)
+                .disabled(isToday)
+                .opacity(isToday ? 0.3 : 1)
+        }
+    }
+
+    private func dayButton(_ icon: String, offset: Int) -> some View {
+        Button {
+            Haptics.selection()
+            withAnimation(.snappy) {
+                day = calendar.date(byAdding: .day, value: offset, to: day) ?? day
+            }
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Theme.card))
+        }
+        .buttonStyle(PressScaleStyle())
     }
 
     private func waterCard(goal: Int) -> some View {
@@ -84,7 +168,7 @@ struct NutritionView: View {
 
     private func mealCard(_ type: MealType) -> some View {
         let entries = todaysMeals.filter { $0.mealType == type }
-        let kcal = entries.reduce(0) { $0 + $1.kcal }
+        let kcal = entries.macros.kcal
         return VStack(alignment: .leading, spacing: Spacing.s) {
             HStack {
                 Label(type.title, systemImage: type.icon)
@@ -94,6 +178,19 @@ struct NutritionView: View {
                 Text("\(Fmt.number(kcal)) kcal")
                     .font(.number(15, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
+                Button {
+                    Haptics.tap()
+                    addRequest = AddRequest(mealType: type)
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Theme.accentFill))
+                }
+                .buttonStyle(PressScaleStyle())
+                .padding(.leading, Spacing.xs)
+                .accessibilityLabel("\(type.title) hinzufügen")
             }
             if entries.isEmpty {
                 Text("Noch nichts eingetragen")
@@ -101,17 +198,26 @@ struct NutritionView: View {
                     .foregroundStyle(Theme.textTertiary)
             } else {
                 ForEach(entries) { entry in
-                    HStack {
-                        Text(entry.food?.name ?? "Lebensmittel")
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.textPrimary)
-                        Text("\(Fmt.number(entry.grams)) g")
-                            .font(.caption)
-                            .foregroundStyle(Theme.textSecondary)
-                        Spacer()
-                        Text("\(Fmt.number(entry.protein)) g P")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.protein)
+                    Button {
+                        editing = entry
+                    } label: {
+                        entryRow(entry)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button {
+                            editing = entry
+                        } label: {
+                            Label("Bearbeiten", systemImage: "pencil")
+                        }
+                        Button(role: .destructive) {
+                            withAnimation(.snappy) {
+                                context.delete(entry)
+                                try? context.save()
+                            }
+                        } label: {
+                            Label("Löschen", systemImage: "trash")
+                        }
                     }
                 }
             }
@@ -119,8 +225,29 @@ struct NutritionView: View {
         .card()
     }
 
+    private func entryRow(_ entry: MealEntry) -> some View {
+        HStack(spacing: Spacing.s) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(entry.food?.name ?? "Lebensmittel")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                Text("\(Fmt.number(entry.grams)) \(entry.food?.unit ?? "g") · \(Fmt.number(entry.protein)) g Protein")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+            Text("\(Fmt.number(entry.kcal)) kcal")
+                .font(.number(14, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+        }
+        .padding(.vertical, Spacing.xs)
+        .contentShape(Rectangle())
+    }
+
     private func addWater(_ ml: Int) {
-        context.insert(WaterEntry(date: AppClock.now, milliliters: ml))
+        let date = isToday ? AppClock.now : (calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day)
+        context.insert(WaterEntry(date: date, milliliters: ml))
         try? context.save()
         Haptics.success()
     }

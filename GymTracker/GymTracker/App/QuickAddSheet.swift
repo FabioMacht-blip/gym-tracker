@@ -4,7 +4,9 @@ import SwiftUI
 /// Schnell erfassen über den „+“-Knopf: Training, Wasser, Gewicht, Mahlzeit.
 struct QuickAddSheet: View {
     var onStartWorkout: () -> Void
-    var onLogMeal: () -> Void
+    var onScanFood: () -> Void
+    var onSearchFood: () -> Void
+    var onMeasurements: () -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -33,9 +35,17 @@ struct QuickAddSheet: View {
                     dismiss()
                     onStartWorkout()
                 }
-                tile("Mahlzeit", icon: "fork.knife", tint: Theme.carbs) {
+                tile("Essen scannen", icon: "barcode.viewfinder", tint: Theme.carbs) {
+                    onScanFood()
                     dismiss()
-                    onLogMeal()
+                }
+                tile("Essen suchen", icon: "fork.knife", tint: Theme.calories) {
+                    onSearchFood()
+                    dismiss()
+                }
+                tile("Körpermaße", icon: "ruler.fill", tint: Theme.protein) {
+                    onMeasurements()
+                    dismiss()
                 }
                 tile("+250 ml Wasser", icon: "drop.fill", tint: Theme.water) { addWater(250) }
                 tile("+500 ml Wasser", icon: "drop.fill", tint: Theme.water) { addWater(500) }

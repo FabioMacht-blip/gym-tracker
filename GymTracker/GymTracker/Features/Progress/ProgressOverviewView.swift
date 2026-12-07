@@ -8,6 +8,7 @@ struct ProgressOverviewView: View {
 
     @State private var range: BodyMapRange = .week
     @State private var selectedMuscle: Muscle?
+    @State private var showsMeasurementEditor = false
 
     private var model: ProgressViewModel { ProgressViewModel(now: AppClock.now, sessions: sessions) }
 
@@ -227,8 +228,28 @@ struct ProgressOverviewView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
             }
+            HStack(spacing: Spacing.s) {
+                Button {
+                    Haptics.tap()
+                    showsMeasurementEditor = true
+                } label: {
+                    Label("Eintragen", systemImage: "plus")
+                }
+                .buttonStyle(.secondary)
+                NavigationLink {
+                    BodyDataView()
+                } label: {
+                    Label("Alle Maße", systemImage: "list.bullet")
+                }
+                .buttonStyle(SecondaryButtonStyle(tint: Theme.textSecondary))
+            }
         }
         .card()
+        .sheet(isPresented: $showsMeasurementEditor) {
+            NavigationStack {
+                MeasurementEditorView(lastWeight: points.last?.kg)
+            }
+        }
     }
 }
 

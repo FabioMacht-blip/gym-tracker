@@ -8,7 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.3"
+    MARKETING_VERSION: "0.4"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     ENABLE_PREVIEWS: YES
@@ -31,6 +31,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIUserInterfaceStyle: Automatic
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Die Kamera wird nur zum Scannen von Barcodes auf Lebensmitteln benutzt.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.gymtracker.app

@@ -36,5 +36,7 @@ shot 09-showcase-hell   -initialTab showcase -appearance light
 shot 10-fortschritt-unten -initialTab fortschritt -appearance dark -scrollToBottom YES
 shot 11-schnell         -initialTab schnell -appearance dark
 shot 12-training-hell   -initialTab training -appearance light
+shot 13-essen           -initialTab essen -appearance dark
+shot 14-profil-unten    -initialTab profil -appearance dark -scrollToBottom YES
 
 xcrun simctl shutdown "$UDID" || true

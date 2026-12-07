@@ -49,6 +49,7 @@ enum DataStore {
             context.insert(Streak(type: type))
         }
         try? context.save()
+        FoodCatalog.seedIfNeeded(context)
     }
 
     /// Container mit Beispieldaten für SwiftUI-Previews.

@@ -16,6 +16,14 @@ Dieses Dokument hält fest, **wo die Umsetzung bewusst von SPEC.md abweicht** un
   Training auf der Watch läuft über Apples Trainings-App; Puls/kcal kommen nachträglich per Kurzbefehl.
 - **Keine App Group, kein CloudKit, keine Widgets-Extension vorerst** (jede Extension kostet eine App-ID;
   kostenlose Apple-IDs haben nur wenige pro Woche). Widgets ggf. später.
+- **Barcode-Scanner** über VisionKit (`DataScannerViewController`, kein Entitlement nötig) + **Open Food Facts**
+  (`Support/OpenFoodFacts.swift`, freie Web-API ohne Schlüssel; vom Nutzer gewünscht). Gesendet wird nur der Barcode.
+  Gescannte Produkte werden lokal gespeichert (`FoodItem.barcode`) → beim zweiten Scan ohne Internet.
+- **Trainingsplan:** vom Nutzer entschieden → automatisch aus den Angaben erzeugt, frei bearbeitbar,
+  Gewichte/Wiederholungen passt die App nach jedem Training an (später auch nach Schlaf/HRV aus der Health-Brücke).
+- **3D-Körper:** vom Nutzer gewünscht → realistisches, drehbares Anatomie-Modell aus freien Daten
+  (BodyParts3D / Z-Anatomy, CC BY-SA → Quellenangabe in der App). Die Hosts sind im Container gesperrt;
+  Umwandlung ggf. im CI-Lauf.
 - Bundle ID: `de.gymtracker.app` (in Sideloadly bei „Advanced Options“ eintragen, Haken bei
   „Use automatic bundle ID“ raus).
 
@@ -73,7 +81,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell` (schnell = „+“-Blatt offen),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen` (schnell = „+“-Blatt offen, essen = Lebensmittelsuche),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -85,5 +93,6 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 4. Training: Übungsbibliothek (~80), Plan-Editor, Live-Training, Pausentimer, Zusammenfassung, Verlauf, Standardplan
 5. Health-Brücke per Kurzbefehl (Schritte, Puls, Schlaf, Ruhepuls, HRV, Gewicht; HF/kcal ans Training hängen)
 6. ~~Watch-App~~ entfällt (siehe oben)
-7. Ernährung: Zielrechner (Mifflin-St Jeor), Mahlzeiten-Log, Lebensmittel, Favoriten
+7. ✅ (v0.4) Ernährung: Zielrechner (Mifflin-St Jeor), Mahlzeiten-Log, ~50 Grundnahrungsmittel, Favoriten,
+   Barcode-Scanner, eigene Lebensmittel; Körpermaße erfassen
 8. Motivation & Fortschritt: Streaks + Joker, XP/Level, Abzeichen, Rückblicke, Challenges, Diagramme, Fotos, Erinnerungen, Export

@@ -13,6 +13,7 @@ struct TodayView: View {
     @Query(sort: \WaterEntry.date, order: .reverse) private var water: [WaterEntry]
     @Query private var xpEvents: [XPEvent]
     @Query private var streaks: [Streak]
+    @State private var showsAddFood = false
 
     private var model: TodayViewModel {
         TodayViewModel(
@@ -47,6 +48,7 @@ struct TodayView: View {
             .floatingTabBarInset()
             .toolbar(.hidden, for: .navigationBar)
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
+            .sheet(isPresented: $showsAddFood) { AddFoodView() }
         }
     }
 
@@ -175,7 +177,7 @@ struct TodayView: View {
     private func ringsCard(_ model: TodayViewModel) -> some View {
         let profile = profiles.first
         return VStack(alignment: .leading, spacing: Spacing.l) {
-            SectionHeader(title: "Ernährung heute")
+            SectionHeader(title: "Ernährung heute", actionTitle: "Eintragen") { showsAddFood = true }
             RingStack(values: [
                 RingValue(title: "Kalorien", current: model.caloriesToday, goal: Double(profile?.calorieGoal ?? 2600), unit: "kcal", color: Theme.calories),
                 RingValue(title: "Protein", current: model.proteinToday, goal: Double(profile?.proteinGoal ?? 150), unit: "g", color: Theme.protein),

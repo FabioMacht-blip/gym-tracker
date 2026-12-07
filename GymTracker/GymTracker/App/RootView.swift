@@ -30,18 +30,27 @@ enum AppTab: String, CaseIterable, Identifiable {
     }
 }
 
+/// Was nach dem Schließen des „+“-Blatts geöffnet werden soll.
+enum QuickRoute: String, Identifiable {
+    case scanFood, searchFood, measurements
+    var id: String { rawValue }
+}
+
 /// Einstieg der App mit schwebender Tab-Leiste. Das Profil öffnet sich über den Avatar im Dashboard.
 /// Über das Launch-Argument `-initialTab <name>` (heute, training, …, showcase, schnell)
 /// lässt sich für Screenshots direkt ein Bildschirm öffnen.
 struct RootView: View {
     @State private var selection: AppTab
     @State private var showsQuickAdd: Bool
+    @State private var pendingRoute: QuickRoute?
+    @State private var route: QuickRoute?
     private let showcaseOnly: Bool
 
     init() {
         let initial = UserDefaults.standard.string(forKey: "initialTab") ?? ""
         _selection = State(initialValue: AppTab(rawValue: initial) ?? .today)
         _showsQuickAdd = State(initialValue: initial == "schnell")
+        _route = State(initialValue: initial == "essen" ? .searchFood : nil)
         showcaseOnly = initial == "showcase"
     }
 
@@ -78,14 +87,31 @@ struct RootView: View {
                     .padding(.bottom, Spacing.xs)
             }
             .ignoresSafeArea(.keyboard)
-            .sheet(isPresented: $showsQuickAdd) {
+            .sheet(isPresented: $showsQuickAdd, onDismiss: {
+                route = pendingRoute
+                pendingRoute = nil
+            }) {
                 QuickAddSheet(
                     onStartWorkout: { selection = .training },
-                    onLogMeal: { selection = .nutrition }
+                    onScanFood: { pendingRoute = .scanFood },
+                    onSearchFood: { pendingRoute = .searchFood },
+                    onMeasurements: { pendingRoute = .measurements }
                 )
-                .presentationDetents([.height(470), .large])
+                .presentationDetents([.height(560), .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(32)
+            }
+            .sheet(item: $route) { route in
+                switch route {
+                case .scanFood:
+                    AddFoodView(startsWithScanner: true)
+                case .searchFood:
+                    AddFoodView()
+                case .measurements:
+                    NavigationStack {
+                        MeasurementEditorView(lastWeight: nil)
+                    }
+                }
             }
         }
     }

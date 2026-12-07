@@ -10,6 +10,15 @@ final class FoodItem {
     var fatPer100g: Double = 0
     var isFavorite: Bool = false
     var lastUsed: Date?
+    /// EAN/GTIN der Verpackung, falls gescannt.
+    var barcode: String?
+    var brand: String = ""
+    /// Getränk: Nährwerte pro 100 ml, Menge in ml.
+    var isLiquid: Bool = false
+    /// Typische Portion in g bzw. ml (z. B. 1 Riegel = 45 g).
+    var servingGrams: Double?
+    /// true = vom Nutzer angelegt oder gescannt, false = mitgelieferte Grundnahrungsmittel.
+    var isCustom: Bool = true
 
     init(name: String, kcal: Double, protein: Double, carbs: Double, fat: Double) {
         self.name = name
@@ -18,6 +27,10 @@ final class FoodItem {
         self.carbsPer100g = carbs
         self.fatPer100g = fat
     }
+
+    var unit: String { isLiquid ? "ml" : "g" }
+
+    var displayName: String { brand.isEmpty ? name : "\(name) · \(brand)" }
 }
 
 @Model

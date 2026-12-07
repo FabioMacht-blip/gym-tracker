@@ -32,6 +32,8 @@ enum DemoData {
         let profile = UserProfile()
         profile.name = "Alex"
         profile.heightCm = 182
+        profile.birthDate = calendar.date(byAdding: .year, value: -28, to: now)
+        profile.sex = .male
         profile.goal = .muscleGain
         profile.calorieGoal = 2750
         profile.proteinGoal = 160
@@ -124,14 +126,28 @@ enum DemoData {
         }
 
         // Ernährung heute
-        let oats = FoodItem(name: "Haferflocken", kcal: 372, protein: 13.5, carbs: 58.7, fat: 7)
-        let chicken = FoodItem(name: "Hähnchenbrust", kcal: 110, protein: 23, carbs: 0, fat: 1.5)
-        let rice = FoodItem(name: "Reis (gekocht)", kcal: 130, protein: 2.7, carbs: 28, fat: 0.3)
-        let skyr = FoodItem(name: "Skyr", kcal: 63, protein: 11, carbs: 4, fat: 0.2)
-        let banana = FoodItem(name: "Banane", kcal: 93, protein: 1.2, carbs: 20, fat: 0.2)
-        [oats, chicken, rice, skyr, banana].forEach { context.insert($0) }
+        FoodCatalog.seedIfNeeded(context)
+        let catalog = (try? context.fetch(FetchDescriptor<FoodItem>())) ?? []
+        func food(_ name: String) -> FoodItem {
+            if let item = catalog.first(where: { $0.name == name }) { return item }
+            let item = FoodItem(name: name, kcal: 100, protein: 10, carbs: 10, fat: 2)
+            context.insert(item)
+            return item
+        }
+        let oats = food("Haferflocken")
+        let chicken = food("Hähnchenbrust (gebraten)")
+        let rice = food("Reis (gekocht)")
+        let skyr = food("Skyr")
+        let banana = food("Banane")
         oats.isFavorite = true
         skyr.isFavorite = true
+        let protein = FoodItem(name: "Proteinriegel Cookie", kcal: 360, protein: 33, carbs: 30, fat: 11)
+        protein.brand = "Beispielmarke"
+        protein.barcode = "4000000000000"
+        protein.servingGrams = 45
+        protein.isFavorite = true
+        context.insert(protein)
+        for item in [oats, skyr, banana, chicken, rice] { item.lastUsed = now }
         let today = calendar.startOfDay(for: now)
         func at(_ hour: Int) -> Date { calendar.date(bySettingHour: hour, minute: 0, second: 0, of: today) ?? today }
         context.insert(MealEntry(date: at(7), mealType: .breakfast, food: oats, grams: 90))
