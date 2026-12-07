@@ -26,7 +26,7 @@ jobs:
   build:
     # macos-15 (arm64) hatte Kapazitätsengpässe – Intel-Runner als Standard, per Hand umschaltbar.
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 45
+    timeout-minutes: 80
     defaults:
       run:
         working-directory: GymTracker
@@ -82,15 +82,6 @@ jobs:
             -derivedDataPath build-sim 2>&1 | tee test.log | grep -E "Test Case .*(passed|failed)|error:|Executed" || true
           grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" test.log
 
-      - name: Screenshots
-        run: |
-          APP=build-sim/Build/Products/Debug-iphonesimulator/GymTracker.app
-          chmod +x ../scripts/screenshots.sh
-          ../scripts/screenshots.sh "$APP" "${{ steps.sim.outputs.large }}" screenshots iphone16pro
-          if [ -n "${{ steps.sim.outputs.small }}" ]; then
-            ../scripts/screenshots.sh "$APP" "${{ steps.sim.outputs.small }}" screenshots klein
-          fi
-
       - name: Für iPhone bauen (unsigniert)
         run: |
           xcodebuild build \
@@ -110,7 +101,9 @@ jobs:
           (cd out && zip -qry ../GymTracker.ipa Payload)
           ls -lh GymTracker.ipa
 
-      - name: Veröffentlichen
+      # Die App zuerst veröffentlichen – Screenshots dauern lange und dürfen sie nie verhindern.
+      - name: App veröffentlichen
+        if: steps.tests.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -119,6 +112,24 @@ jobs:
             --title "Gym Tracker (Build ${{ github.run_number }})" \
             --notes "Neueste Version. GymTracker.ipa herunterladen und mit Sideloadly installieren (Bundle ID: de.gymtracker.app)." \
             --target "${{ github.sha }}"
+
+      - name: Screenshots
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          APP=build-sim/Build/Products/Debug-iphonesimulator/GymTracker.app
+          chmod +x ../scripts/screenshots.sh
+          ../scripts/screenshots.sh "$APP" "${{ steps.sim.outputs.large }}" screenshots iphone16pro
+          if [ -n "${{ steps.sim.outputs.small }}" ]; then
+            ONLY="01-heute 03-training 04-ernaehrung 05-fortschritt 15-live" \
+              ../scripts/screenshots.sh "$APP" "${{ steps.sim.outputs.small }}" screenshots klein
+          fi
+
+      - name: Screenshots veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls screenshots/*.png >/dev/null 2>&1 || { echo "Keine Screenshots"; exit 0; }
           gh release delete screenshots --yes --cleanup-tag || true
           gh release create screenshots screenshots/*.png \
             --title "Screenshots (Build ${{ github.run_number }})" \

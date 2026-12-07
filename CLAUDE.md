@@ -49,7 +49,8 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Bauen & Prüfen
 
-- Push auf `main` → Workflow „App bauen“: XcodeGen → Build → Unit-Tests → Screenshots → unsignierte IPA.
+- Push auf `main` → Workflow „App bauen“: XcodeGen → Build → Unit-Tests → unsignierte IPA → Release `app` (nur bei grünen Tests)
+  → Screenshots (dürfen scheitern, kleines Gerät nur 5 Bilder per `ONLY`) → Release `screenshots`.
 - Ergebnisse als öffentliche GitHub-Releases (ohne Login abrufbar):
   - `app` → `GymTracker.ipa`
   - `screenshots` → PNGs (`iphone16pro-*.png`, `klein-*.png`)

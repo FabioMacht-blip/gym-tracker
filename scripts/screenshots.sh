@@ -15,8 +15,10 @@ xcrun simctl bootstatus "$UDID" -b
 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 xcrun simctl install "$UDID" "$APP"
 
+# ONLY="01-heute 05-fortschritt" → nur diese Bilder (spart Zeit auf dem zweiten Gerät).
 shot() {
   local name="$1"; shift
+  if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $name "* ]]; then return 0; fi
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" \
     -demoData -AppleLanguages "(de)" -AppleLocale de_DE "$@" >/dev/null
   sleep "${WAIT:-14}"
