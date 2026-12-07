@@ -9,6 +9,7 @@ struct ProgressOverviewView: View {
     @State private var range: BodyMapRange = .week
     @State private var selectedMuscle: Muscle?
     @State private var showsMeasurementEditor = false
+    @State private var showsExplorer = UserDefaults.standard.string(forKey: "initialTab") == "koerper"
 
     private var model: ProgressViewModel { ProgressViewModel(now: AppClock.now, sessions: sessions) }
 
@@ -34,6 +35,9 @@ struct ProgressOverviewView: View {
             .screenBackground()
             .floatingTabBarInset()
             .navigationTitle("Fortschritt")
+            .fullScreenCover(isPresented: $showsExplorer) {
+                BodyExplorerView(model: model, initialRange: range)
+            }
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
         }
     }
@@ -71,14 +75,28 @@ struct ProgressOverviewView: View {
                 .frame(width: 160)
             }
 
-            BodyMapPair(
-                intensity: model.intensity(for: range),
-                pulsing: hint.map { Set([$0.muscle]) } ?? [],
-                showsLabels: true
-            ) { muscle in
-                withAnimation(.snappy) { selectedMuscle = selectedMuscle == muscle ? nil : muscle }
+            ZStack(alignment: .topTrailing) {
+                Body3DView(
+                    intensity: model.intensity(for: range),
+                    selected: selectedMuscle,
+                    pulsing: hint.map { Set([$0.muscle]) } ?? []
+                ) { muscle in
+                    withAnimation(.snappy) { selectedMuscle = selectedMuscle == muscle ? nil : muscle }
+                }
+                Button {
+                    Haptics.tap()
+                    showsExplorer = true
+                } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.footnote.weight(.bold))
+                        .frame(width: 36, height: 36)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Körper im Vollbild")
             }
-            .frame(height: 300)
+            .frame(height: 400)
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.s)
 
@@ -88,7 +106,7 @@ struct ProgressOverviewView: View {
                 selectedMuscleRow(muscle, model: model)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             } else {
-                Text("Tippe auf einen Muskel für Details.")
+                Text("Ziehen zum Drehen · Tippe auf einen Muskel für Details.")
                     .font(.caption)
                     .foregroundStyle(Theme.textTertiary)
             }

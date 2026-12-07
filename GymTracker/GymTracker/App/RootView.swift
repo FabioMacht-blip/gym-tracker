@@ -57,7 +57,7 @@ struct RootView: View {
     init() {
         let initial = UserDefaults.standard.string(forKey: "initialTab") ?? ""
         initialTab = initial
-        _selection = State(initialValue: AppTab(rawValue: initial) ?? .today)
+        _selection = State(initialValue: AppTab(rawValue: initial == "koerper" ? "fortschritt" : initial) ?? .today)
         _showsQuickAdd = State(initialValue: initial == "schnell")
         _route = State(initialValue: initial == "essen" ? .searchFood : nil)
         showcaseOnly = initial == "showcase"

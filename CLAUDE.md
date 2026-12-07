@@ -21,9 +21,12 @@ Dieses Dokument hält fest, **wo die Umsetzung bewusst von SPEC.md abweicht** un
   Gescannte Produkte werden lokal gespeichert (`FoodItem.barcode`) → beim zweiten Scan ohne Internet.
 - **Trainingsplan:** vom Nutzer entschieden → automatisch aus den Angaben erzeugt, frei bearbeitbar,
   Gewichte/Wiederholungen passt die App nach jedem Training an (später auch nach Schlaf/HRV aus der Health-Brücke).
-- **3D-Körper:** vom Nutzer gewünscht → realistisches, drehbares Anatomie-Modell aus freien Daten
-  (BodyParts3D / Z-Anatomy, CC BY-SA → Quellenangabe in der App). Die Hosts sind im Container gesperrt;
-  Umwandlung ggf. im CI-Lauf.
+- **3D-Körper (v0.6):** realistisches, drehbares Anatomie-Modell aus **BodyParts3D** (CC BY-SA 2.1 JP →
+  Quellenangabe in Profil → Quellen und im Vollbild). Daten: GitHub-Spiegel `Kevin-Mattheus-Moerman/BodyParts3D`
+  (raw.githubusercontent.com ist erreichbar), umgewandelt mit `tools/anatomy/` zu `Resources/Anatomy.dat`
+  (~130 000 Dreiecke, 1,4 MB, Gruppen = `Muscle`-rawValues + `muscle`/`bone`/`skin`).
+  Anzeige mit SceneKit: `Body3DView` (`DesignSystem/Components/Anatomy3D.swift`), Vollbild `BodyExplorerView`.
+  Die gezeichnete Figur (`BodyMapPair`/`BodyThumbnail`) bleibt für kleine Vorschaubilder und als Fallback.
 - Bundle ID: `de.gymtracker.app` (in Sideloadly bei „Advanced Options“ eintragen, Haken bei
   „Use automatic bundle ID“ raus).
 
@@ -81,14 +84,14 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
 
 1. ✅ Grundgerüst: XcodeGen-Projekt, SwiftData-Modelle, Tabs, CI
 2. ✅ Design-System + Showcase (wartet auf Freigabe)
-3. Körperkarte (17 Regionen, Live/Session/Woche/Gesamt, Detailseite) – teilweise: Figur, Woche/Gesamt-Heatmap,
+3. Körperkarte (17 Regionen, Live/Session/Woche/Gesamt, Detailseite) – teilweise: 3D-Körper (v0.6), Figur, Woche/Gesamt-Heatmap,
    Muskel-Tippen, Vernachlässigt-Hinweis; offen: Detailseite, Erholungsstatus, Live/Session
 4. ✅ (v0.5) Training: Übungsbibliothek (~97, `Support/ExerciseLibrary.swift`), Einrichtung + Plan-Generator
    (`PlanGenerator`), Plan-Editor, Live-Training (`Features/Workout`), Pausentimer mit Mitteilung, Zusammenfassung

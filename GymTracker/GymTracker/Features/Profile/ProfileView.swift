@@ -32,6 +32,17 @@ struct ProfileView: View {
                     LabeledContent("Version", value: appVersion)
                         .listRowBackground(Theme.card)
                 }
+
+                Section("Quellen") {
+                    Text(AnatomyCredits.full)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .listRowBackground(Theme.card)
+                    Text("Lebensmitteldaten beim Scannen: Open Food Facts (ODbL).")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .listRowBackground(Theme.card)
+                }
             }
             .scrollContentBackground(.hidden)
             .screenBackground()

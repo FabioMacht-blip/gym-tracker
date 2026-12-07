@@ -115,8 +115,8 @@ struct TodayView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
 
-                BodyMapPair(intensity: model.todayMuscleIntensity, showsLabels: true)
-                    .frame(height: 230)
+                Body3DView(intensity: model.todayMuscleIntensity, selected: nil, autoRotate: true)
+                    .frame(height: 300)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Spacing.s)
 

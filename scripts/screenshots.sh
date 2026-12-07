@@ -40,5 +40,6 @@ shot 13-essen           -initialTab essen -appearance dark
 shot 14-profil-unten    -initialTab profil -appearance dark -scrollToBottom YES
 shot 15-live            -initialTab live -appearance dark
 shot 16-einrichtung     -initialTab einrichtung -appearance dark
+shot 17-koerper         -initialTab koerper -appearance dark
 
 xcrun simctl shutdown "$UDID" || true

@@ -8,7 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.5"
+    MARKETING_VERSION: "0.6"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     ENABLE_PREVIEWS: YES
@@ -17,7 +17,11 @@ targets:
   GymTracker:
     type: application
     platform: iOS
-    sources: [GymTracker]
+    sources:
+      - path: GymTracker
+        excludes: [Resources/Anatomy.dat]
+      - path: GymTracker/Resources/Anatomy.dat
+        buildPhase: resources
     info:
       path: GymTracker/Info.plist
       properties:

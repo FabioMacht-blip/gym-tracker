@@ -46,8 +46,8 @@ struct WorkoutSummaryView: View {
 
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     SectionHeader(title: "Trainierte Muskeln")
-                    BodyMapPair(intensity: summary.muscleIntensity, showsLabels: true)
-                        .frame(height: 240)
+                    Body3DView(intensity: summary.muscleIntensity, selected: nil, autoRotate: true)
+                        .frame(height: 340)
                         .frame(maxWidth: .infinity)
                 }
                 .card()
