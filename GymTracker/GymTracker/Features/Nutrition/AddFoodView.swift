@@ -7,6 +7,8 @@ struct AddFoodView: View {
     var day: Date = AppClock.now
     /// Direkt mit dem Scanner starten (über „+“ → Scannen).
     var startsWithScanner = false
+    /// Direkt mit dem Foto-Modus starten (über „+“ → Essen fotografieren).
+    var startsWithPhoto = false
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -19,7 +21,9 @@ struct AddFoodView: View {
 
     private enum Route: Hashable {
         case scanner
+        case photo
         case amount(FoodItem)
+        case estimate(FoodItem, Double)
     }
 
     private struct NewFoodRequest: Identifiable {
@@ -73,8 +77,21 @@ struct AddFoodView: View {
                 switch route {
                 case .scanner:
                     ScanFoodView(mealType: mealType, day: day) { dismiss() }
+                case .photo:
+                    PhotoFoodView(
+                        onChoose: { food, amount in
+                            if let amount {
+                                path.append(Route.estimate(food, amount))
+                            } else {
+                                path.append(Route.amount(food))
+                            }
+                        },
+                        onCreate: { name in newFood = NewFoodRequest(name: name) }
+                    )
                 case .amount(let food):
                     FoodAmountView(food: food, initialMealType: mealType, day: day) { dismiss() }
+                case .estimate(let food, let amount):
+                    FoodAmountView(food: food, initialMealType: mealType, day: day, initialAmount: amount) { dismiss() }
                 }
             }
             .sheet(item: $newFood) { request in
@@ -89,6 +106,9 @@ struct AddFoodView: View {
                 if startsWithScanner, !didAutoOpenScanner {
                     didAutoOpenScanner = true
                     path.append(Route.scanner)
+                } else if startsWithPhoto, !didAutoOpenScanner {
+                    didAutoOpenScanner = true
+                    path.append(Route.photo)
                 }
             }
         }
@@ -99,6 +119,9 @@ struct AddFoodView: View {
             HStack(spacing: Spacing.s) {
                 actionTile("Scannen", icon: "barcode.viewfinder", tint: Theme.accent) {
                     path.append(Route.scanner)
+                }
+                actionTile("Foto", icon: "camera.viewfinder", tint: Theme.accent2) {
+                    path.append(Route.photo)
                 }
                 actionTile("Selbst anlegen", icon: "square.and.pencil", tint: Theme.carbs) {
                     newFood = NewFoodRequest(name: query)

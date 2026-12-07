@@ -8,6 +8,8 @@ struct FoodAmountView: View {
     var entry: MealEntry?
     var initialMealType: MealType = .suggested(for: AppClock.now)
     var day: Date = AppClock.now
+    /// Vorgeschlagene Menge (z. B. Portion aus dem Foto), sonst Portion bzw. 100 g.
+    var initialAmount: Double?
     var onDone: () -> Void
 
     @Environment(\.modelContext) private var context
@@ -277,7 +279,7 @@ struct FoodAmountView: View {
         } else {
             mealType = initialMealType
             drinkMode = food.suggestedDrinkMode
-            amount = food.servingGrams ?? (food.canCountAsWater && drinkMode.countsWater ? 500 : 100)
+            amount = initialAmount ?? food.servingGrams ?? (food.canCountAsWater && drinkMode.countsWater ? 500 : 100)
         }
     }
 

@@ -43,6 +43,7 @@ struct ProgressOverviewView: View {
                     coachCard(histories)
                     bodyMapCard(model)
                     weightCard
+                    bodyProgressCard
                     nutritionCard
                     awardsCard(snapshot)
                     muscleListCard(model)
@@ -63,6 +64,7 @@ struct ProgressOverviewView: View {
                 case .records: RecordsView()
                 case .muscle(let muscle): MuscleDetailView(muscle: muscle)
                 case .nutrition: NutritionHistoryView()
+                case .bodyProgress: BodyProgressView()
                 }
             }
             .fullScreenCover(item: $recap) { recap in
@@ -534,6 +536,47 @@ struct ProgressOverviewView: View {
         }
     }
 
+    /// Einstieg in den Körper-Verlauf (Monate, Muskeln/Fett, 3D-Körper).
+    private var bodyProgressCard: some View {
+        let report = BodyProgressEngine.report(.make(
+            profile: profiles.first, measurements: measurements, sessions: sessions, now: AppClock.now
+        ))
+        let change = report.flatMap { report in report.current.flatMap { report.change(to: $0) } }
+        return Button {
+            Haptics.tap()
+            route = .bodyProgress
+        } label: {
+            HStack(spacing: Spacing.m) {
+                Image(systemName: "figure.arms.open")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 52, height: 52)
+                    .background(Theme.brandGradient, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Körper-Verlauf")
+                        .font(.cardTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                    if let change, let first = report?.first {
+                        Text("Seit \(BodyProgressView.shortMonth(first.monthStart)): Muskeln \(BodyProgressView.signed(change.lean, unit: "kg")) · Fett \(BodyProgressView.signed(change.fat, unit: "kg"))")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.textSecondary)
+                    } else {
+                        Text("Muskeln & Fett pro Monat – mit 3D-Körper")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .card()
+    }
+
     private func bodyChart(_ points: [TrendPoint]) -> some View {
         let all = points.map(\.value) + points.map(\.average)
         let lower = ((all.min() ?? 0) - 1).rounded(.down)
@@ -580,6 +623,7 @@ enum ProgressRoute: Hashable {
     case records
     case muscle(Muscle)
     case nutrition
+    case bodyProgress
 
     static var launch: ProgressRoute? {
         switch UserDefaults.standard.string(forKey: "initialTab") {
@@ -587,6 +631,7 @@ enum ProgressRoute: Hashable {
         case "rekorde": .records
         case "muskel": .muscle(.chest)
         case "ernaehrungsverlauf": .nutrition
+        case "koerperverlauf": .bodyProgress
         default: nil
         }
     }

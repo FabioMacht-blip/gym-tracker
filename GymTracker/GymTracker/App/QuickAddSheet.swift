@@ -6,6 +6,7 @@ struct QuickAddSheet: View {
     var onStartWorkout: () -> Void
     var onScanFood: () -> Void
     var onSearchFood: () -> Void
+    var onPhotoFood: () -> Void = {}
     var onMeasurements: () -> Void
 
     @Environment(\.modelContext) private var context
@@ -40,10 +41,16 @@ struct QuickAddSheet: View {
                     onScanFood()
                     dismiss()
                 }
+                tile("Essen fotografieren", icon: "camera.viewfinder", tint: Theme.accent2) {
+                    onPhotoFood()
+                    dismiss()
+                }
                 tile("Essen suchen", icon: "fork.knife", tint: Theme.calories) {
                     onSearchFood()
                     dismiss()
                 }
+            }
+            HStack(spacing: Spacing.s) {
                 tile("Körpermaße", icon: "ruler.fill", tint: Theme.protein) {
                     onMeasurements()
                     dismiss()

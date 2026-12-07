@@ -8,7 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.1"
+    MARKETING_VERSION: "1.2"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     ENABLE_PREVIEWS: YES
@@ -35,7 +35,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIUserInterfaceStyle: Automatic
         ITSAppUsesNonExemptEncryption: false
-        NSCameraUsageDescription: Die Kamera wird nur zum Scannen von Barcodes auf Lebensmitteln benutzt.
+        NSCameraUsageDescription: "Die Kamera wird zum Scannen von Barcodes und für Fotos von Essen und Nährwerttabellen benutzt. Die Erkennung läuft nur auf dem Gerät."
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
     settings:

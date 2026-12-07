@@ -14,6 +14,8 @@ struct Body3DView: View {
     var autoRotate = false
     var allowsZoom = false
     var showsControls = true
+    /// Körperform (Muskel-/Fettschicht) für den Körper-Verlauf; `nil` = Grundform.
+    var shape: BodyShape?
     var onTap: ((Muscle?) -> Void)?
 
     @State private var facing: BodySide = .front
@@ -27,6 +29,7 @@ struct Body3DView: View {
         autoRotate: Bool = false,
         allowsZoom: Bool = false,
         showsControls: Bool = true,
+        shape: BodyShape? = nil,
         onTap: ((Muscle?) -> Void)? = nil
     ) {
         self.intensity = intensity
@@ -35,6 +38,7 @@ struct Body3DView: View {
         self.autoRotate = autoRotate
         self.allowsZoom = allowsZoom
         self.showsControls = showsControls
+        self.shape = shape
         self.onTap = onTap
     }
 
@@ -50,6 +54,7 @@ struct Body3DView: View {
                     facing: facing,
                     facingRequest: facingRequest,
                     isDark: colorScheme == .dark,
+                    shape: shape,
                     onTap: onTap,
                     onFacingChange: { facing = $0 }
                 )
@@ -89,6 +94,7 @@ struct AnatomySceneView: UIViewRepresentable {
     var facing: BodySide
     var facingRequest: Int
     var isDark: Bool
+    var shape: BodyShape?
     var onTap: ((Muscle?) -> Void)?
     var onFacingChange: ((BodySide) -> Void)?
 
@@ -112,6 +118,7 @@ struct AnatomySceneView: UIViewRepresentable {
         coordinator.onTap = onTap
         coordinator.onFacingChange = onFacingChange
         coordinator.allowsZoom = allowsZoom
+        coordinator.applyShape(shape)
         coordinator.apply(intensity: intensity, selected: selected, pulsing: pulsing, isDark: isDark)
         coordinator.setAutoRotate(autoRotate)
         if facingRequest != coordinator.handledFacingRequest {
@@ -140,6 +147,8 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
     private var userInteracted = false
     private var lastState: String?
     private var lastReportedSide: BodySide = .front
+    private var shape: BodyShape?
+    private var shapeKey: String?
 
     private static let defaultDistance: Float = 3.9
     /// Markenfarbe Mint (#5FE0C0, etwas kräftiger als `Theme.mint`, damit trainierte Muskeln im 3D-Licht klar erkennbar sind).
@@ -245,6 +254,7 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
         parts.append("sel:" + (selected?.rawValue ?? "-"))
         parts.append("pulse:" + pulsing.map(\.rawValue).sorted().joined(separator: ","))
         parts.append(isDark ? "dark" : "light")
+        parts.append(shape?.showsFatLayer == true ? "fat" : "-")
         let key = parts.joined(separator: "|")
         guard key != lastState else { return }
         let animated = lastState != nil
@@ -259,7 +269,7 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
         boneNode?.geometry?.firstMaterial = Self.material(
             diffuse: UIColor(red: 0.86, green: 0.82, blue: 0.72, alpha: 1), emission: .black, shininess: 0.2
         )
-        skinNode?.geometry?.firstMaterial = Self.skinMaterial(isDark: isDark)
+        skinNode?.geometry?.firstMaterial = Self.skinMaterial(isDark: isDark, fatLayer: shape?.showsFatLayer == true)
 
         for (muscle, node) in regionNodes {
             let level = min(max(intensity[muscle] ?? 0, 0), 1)
@@ -285,6 +295,72 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
             }
         }
         SCNTransaction.commit()
+        // Neue Materialien (Haut, übrige Muskeln) brauchen wieder die Form.
+        if let shape {
+            for target in inflationTargets(from: shape, to: shape) {
+                target.material.setValue(NSNumber(value: target.to), forKey: "inflate")
+            }
+        }
+    }
+
+    // MARK: Körperform
+
+    /// Verschiebt jeden Punkt entlang seiner Normalen: Muskeln/Haut werden dicker, ohne sich zu lösen.
+    private static let inflateShader = """
+    #pragma arguments
+    float inflate;
+    #pragma body
+    _geometry.position.xyz += _geometry.normal * inflate;
+    """
+
+    func applyShape(_ newShape: BodyShape?) {
+        guard let newShape else { return }
+        let key = newShape.key
+        guard key != shapeKey else { return }
+        let previous = shape
+        shapeKey = key
+        shape = newShape
+        let targets = inflationTargets(from: previous ?? newShape, to: newShape)
+        bodyNode.removeAction(forKey: "morph")
+        guard previous != nil, !UIAccessibility.isReduceMotionEnabled else {
+            for target in targets { target.material.setValue(NSNumber(value: target.to), forKey: "inflate") }
+            return
+        }
+        let duration: CGFloat = 0.55
+        let morph = SCNAction.customAction(duration: duration) { _, elapsed in
+            let t = Float(min(1, elapsed / duration))
+            let eased = t * t * (3 - 2 * t)
+            for target in targets {
+                target.material.setValue(NSNumber(value: target.from + (target.to - target.from) * eased), forKey: "inflate")
+            }
+        }
+        bodyNode.runAction(morph, forKey: "morph")
+    }
+
+    private struct InflationTarget {
+        let material: SCNMaterial
+        let from: Float
+        let to: Float
+    }
+
+    /// Materialien mit Form-Shader und ihre Start-/Zielwerte. Die Haut wächst mit den Muskeln mit.
+    private func inflationTargets(from: BodyShape, to: BodyShape) -> [InflationTarget] {
+        var result: [InflationTarget] = []
+        func add(_ node: SCNNode?, _ a: Double, _ b: Double) {
+            guard let material = node?.geometry?.firstMaterial else { return }
+            if material.shaderModifiers?[.geometry] == nil {
+                var modifiers = material.shaderModifiers ?? [:]
+                modifiers[.geometry] = Self.inflateShader
+                material.shaderModifiers = modifiers
+            }
+            result.append(InflationTarget(material: material, from: Float(a), to: Float(b)))
+        }
+        for (muscle, node) in regionNodes {
+            add(node, from.muscleInflate[muscle] ?? 0, to.muscleInflate[muscle] ?? 0)
+        }
+        add(neutralMuscle, from.otherMuscleInflate, to.otherMuscleInflate)
+        add(skinNode, from.fatInflate + from.otherMuscleInflate, to.fatInflate + to.otherMuscleInflate)
+        return result
     }
 
     private static func material(diffuse: UIColor, emission: UIColor, shininess: CGFloat) -> SCNMaterial {
@@ -303,18 +379,20 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
     }
 
     /// Haut als feine, neutrale Kontur (Fresnel): sichtbar nur am Rand der Silhouette.
-    private static func skinMaterial(isDark: Bool) -> SCNMaterial {
+    private static func skinMaterial(isDark: Bool, fatLayer: Bool = false) -> SCNMaterial {
         let material = SCNMaterial()
         material.lightingModel = .constant
         material.diffuse.contents = UIColor.black
         material.blendMode = .add
         material.writesToDepthBuffer = false
         material.isDoubleSided = false
-        let strength = isDark ? "0.22" : "0.10"
+        // Im Körper-Verlauf ist die Haut als Fettschicht deutlicher sichtbar (leichte Füllung + Kontur).
+        let strength = fatLayer ? (isDark ? "0.55" : "0.30") : (isDark ? "0.22" : "0.10")
+        let fill = fatLayer ? (isDark ? "0.05" : "0.03") : "0.0"
         material.shaderModifiers = [
             .fragment: """
             float rim = 1.0 - saturate(dot(normalize(_surface.normal), normalize(_surface.view)));
-            float glow = pow(rim, 3.0) * \(strength);
+            float glow = pow(rim, 3.0) * \(strength) + \(fill);
             _output.color = float4(float3(1.0, 1.0, 1.0) * glow, glow);
             """
         ]

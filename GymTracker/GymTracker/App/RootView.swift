@@ -33,7 +33,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 
 /// Was nach dem Schließen des „+“-Blatts geöffnet werden soll.
 enum QuickRoute: String, Identifiable {
-    case scanFood, searchFood, measurements
+    case scanFood, searchFood, photoFood, measurements
     var id: String { rawValue }
 }
 
@@ -58,9 +58,9 @@ struct RootView: View {
     init() {
         let initial = UserDefaults.standard.string(forKey: "initialTab") ?? ""
         initialTab = initial
-        _selection = State(initialValue: AppTab(rawValue: ["koerper", "galerie", "uebung", "rekorde", "muskel", "ernaehrungsverlauf"].contains(initial) ? "fortschritt" : initial) ?? .today)
+        _selection = State(initialValue: AppTab(rawValue: ["koerper", "galerie", "uebung", "rekorde", "muskel", "ernaehrungsverlauf", "koerperverlauf"].contains(initial) ? "fortschritt" : initial) ?? .today)
         _showsQuickAdd = State(initialValue: initial == "schnell")
-        _route = State(initialValue: initial == "essen" ? .searchFood : nil)
+        _route = State(initialValue: initial == "essen" ? .searchFood : (initial == "foto" ? .photoFood : nil))
         showcaseOnly = initial == "showcase"
     }
 
@@ -116,9 +116,10 @@ struct RootView: View {
                     onStartWorkout: { pendingStart = true },
                     onScanFood: { pendingRoute = .scanFood },
                     onSearchFood: { pendingRoute = .searchFood },
+                    onPhotoFood: { pendingRoute = .photoFood },
                     onMeasurements: { pendingRoute = .measurements }
                 )
-                .presentationDetents([.height(560), .large])
+                .presentationDetents([.height(590), .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(32)
             }
@@ -128,6 +129,8 @@ struct RootView: View {
                     AddFoodView(startsWithScanner: true)
                 case .searchFood:
                     AddFoodView()
+                case .photoFood:
+                    AddFoodView(startsWithPhoto: true)
                 case .measurements:
                     NavigationStack {
                         MeasurementEditorView(lastWeight: nil)

@@ -1,9 +1,8 @@
-# Ideen für v1.2 (Zweig `ideen/v1.2`, noch nicht in der App)
+# Ideen-Sammlung
 
-Fertig programmiert und getestet, aber **nicht** in `main`. Erst nach deinem Go wird der Zweig übernommen
-und eine neue App-Datei gebaut.
+Punkt 1 und 2 sind seit **v1.2 in der App** (Go vom Nutzer). Punkt 3 ist weiter nur eine Idee.
 
-## 1. „Rückgängig“ direkt nach dem Eintragen ✅ Code fertig
+## 1. „Rückgängig“ direkt nach dem Eintragen ✅ in v1.2
 
 **Problem aus dem Test:** Mehrfaches Tippen auf „+250 ml“ ergab 26,8 l Wasser.
 
@@ -16,7 +15,7 @@ und eine neue App-Datei gebaut.
 - Dateien: `Support/UndoCenter.swift` (neu), eingebunden in `RootView`, „Heute“, „Ernährung“, „+“-Blatt und
   die Mengen-Ansicht.
 
-## 2. Stillstand erkennen – Coach-Hinweise ✅ Code fertig
+## 2. Stillstand erkennen – Coach-Hinweise ✅ in v1.2
 
 **Warum wichtig:** Die App misst viel, sagt aber nicht, wenn eine Übung feststeckt. Genau dann geben viele auf.
 

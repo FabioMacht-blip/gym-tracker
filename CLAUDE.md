@@ -49,6 +49,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Bauen & Prüfen
 
+- Push auf einen Zweig `ideen/**` → Workflow „Prüfen“ (`pruefen.yml`): nur Build + Tests, keine Veröffentlichung.
 - Push auf `main` → Workflow „App bauen“: XcodeGen → Build → Unit-Tests → unsignierte IPA → Release `app` (nur bei grünen Tests)
   → Screenshots (dürfen scheitern, kleines Gerät nur 5 Bilder per `ONLY`) → Release `screenshots`.
 - Ergebnisse als öffentliche GitHub-Releases (ohne Login abrufbar):
@@ -96,7 +97,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -155,3 +156,17 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
       Übernehmen/Anpassen (`GoalsEditorView`). Keine Diagnose – Hinweis im Bildschirm.
     - `BodyMeasurement` hat neu `systolic`/`diastolic`/`restingHeartRate` (optional; auch in der Sicherung).
     - Einrichtung: Schritt „Alltag“ (Aktivität) + neuer Schritt „Deine Tagesziele“ (empfohlen, anpassbar, BMI-Einordnung).
+13. ✅ (v1.2) Rückgängig, Coach, Körper-Verlauf, Foto-Modus:
+    - `Support/UndoCenter.swift`: nach Wasser/Essen kurz „Rückgängig“ über der Tab-Leiste (Wasser-Serien zusammengefasst,
+      Warnung ab 6 l/Tag bzw. 2000 kcal/Eintrag). In `RootView` als Environment, optional gelesen (`UndoCenter?`).
+    - `Support/PlateauDetector.swift` + `Features/Progress/PlateauViews.swift`: Stillstand (3 Trainings ohne Bestwert) bzw.
+      sinkende Leistung (< 93 % vom Bestwert) mit konkreten Tipps; in Übungsdetail und Fortschritt › „Coach-Hinweise“, auch im Check.
+    - `Support/BodyProgress.swift` (`BodyProgressEngine`, getestet in `BodyProgressTests`): Monat für Monat Gewicht → Magermasse/Fett.
+      Start-KFA gemessen oder Deurenberg; Muskelzuwachs gedeckelt (Aragon: 1,25/0,75/0,4 % KG pro Monat, Frauen ½, nur mit
+      Training ab 13 Einheiten/Monat voll), Abnahme 10 % (mit) bzw. 25 % (ohne Krafttraining) aus Magermasse, FFMI-Grenze 25/21,5,
+      Prognose 3 Monate (±1 %/Monat). `BodyShape` → `Body3DView(shape:)`: Geometrie-Shader schiebt Muskeln/Haut entlang der
+      Normalen (Meter, echt oder ×5). Ansicht `BodyProgressView` (Fortschritt › „Körper-Verlauf“).
+    - Foto-Modus (`Support/FoodPhoto.swift` rein/testbar, `Support/FoodPhotoAnalyzer.swift` mit Vision, `Features/Nutrition/PhotoFoodView.swift`):
+      Texterkennung → `NutritionLabelParser` (pro 100 g/ml, Portion), sonst `VNClassifyImageRequest` → `FoodPhotoMatcher`
+      (Grundnahrungsmittel + ~40 Gerichte mit Portion), sonst Rückfrage „Was ist das?“ mit Suche/Anlegen. Alles auf dem Gerät.
+      Einstieg: Essen hinzufügen › „Foto“, „+“ › „Essen fotografieren“. `SampleLabel` zeichnet ein Etikett für Screenshot/Test.
