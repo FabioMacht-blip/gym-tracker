@@ -364,7 +364,9 @@ struct BodyProgressView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Text("\(month.workouts) Trainings in diesem Monat · realistisch möglich: bis +\(Fmt.number(month.leanCapKg, digits: 1)) kg Magermasse")
+            Text(month.isForecast
+                 ? "Angenommen: \(month.workouts) Trainings pro Monat wie bisher · realistisch möglich: bis +\(Fmt.number(month.leanCapKg, digits: 1)) kg Magermasse"
+                 : "\(month.workouts) Trainings \(month.monthFraction < 1 ? "bisher in diesem Monat" : "in diesem Monat") · realistisch möglich: bis +\(Fmt.number(month.leanCapKg, digits: 1)) kg Magermasse")
                 .font(.caption)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -73,6 +73,8 @@ struct BodyMonth: Identifiable, Equatable {
     /// Gemessener/abgeleiteter Zuwachs lag über dem Möglichen → Rest zählt als Fett bzw. Wasser.
     var leanLimited: Bool
     var shape: BodyShape
+    /// Anteil des Monats, der schon vorbei ist (laufender Monat < 1).
+    var monthFraction: Double = 1
 
     var id: Date { monthStart }
     var bodyFatPercent: Double { weightKg > 0 ? fatKg / weightKg * 100 : 0 }
@@ -227,12 +229,18 @@ enum BodyProgressEngine {
             }
             for (muscle, count) in sets { cumulativeSets[muscle, default: 0] += count }
             let weight = filled[index]
-            let adherence = min(1, Double(sessions.count) / workoutsForFullRate)
+            // Laufender Monat zählt nur anteilig (Training und möglicher Zuwachs).
+            let elapsed = input.now.timeIntervalSince(start) / max(end.timeIntervalSince(start), 1)
+            let fraction = min(max(elapsed, 0.1), 1)
+            let adherence = min(1, Double(sessions.count) / (workoutsForFullRate * fraction))
 
             var cap = 0.0
             var limited = false
             if index > firstIndex, let previous = months.last {
-                cap = previous.weightKg * monthlyLeanRate(input.experience) * sexFactor(input.sex) * adherence
+                // Monatswerte stehen für die Monatsmitte: bis zur Mitte des vergangenen Teils ist erst
+                // (0,5 + Anteil/2) Monat vergangen.
+                let span = 0.5 + fraction / 2
+                cap = previous.weightKg * monthlyLeanRate(input.experience) * sexFactor(input.sex) * adherence * span
                 let step = leanStep(
                     previousWeight: previous.weightKg,
                     previousLean: lean,
@@ -266,7 +274,8 @@ enum BodyProgressEngine {
                 leanCapKg: cap,
                 leanLimited: limited,
                 shape: shape(leanGain: lean - baseLean, baseLean: baseLean, fatKg: fat, weightKg: weight,
-                             cumulativeSets: cumulativeSets, sex: input.sex)
+                             cumulativeSets: cumulativeSets, sex: input.sex),
+                monthFraction: fraction
             ))
         }
 
@@ -331,10 +340,14 @@ enum BodyProgressEngine {
             : 0
         // Höchstens ±1 % des Körpergewichts pro Monat fortschreiben.
         let rate = min(max(rawRate, -last.weightKg * 0.01), last.weightKg * 0.01)
-        let workouts = recent.map(\.workouts).reduce(0, +) / max(recent.count, 1)
-        let adherence = min(1, Double(workouts) / workoutsForFullRate)
+        // Auf volle Monate hochgerechnet (der laufende Monat ist erst teilweise vorbei).
+        let perMonth = recent.map { Double($0.workouts) / $0.monthFraction }.reduce(0, +) / Double(max(recent.count, 1))
+        let workouts = Int(perMonth.rounded())
+        let adherence = min(1, perMonth / workoutsForFullRate)
         let monthlySets = recent.reduce(into: [Muscle: Double]()) { result, month in
-            for (muscle, sets) in month.muscleSets { result[muscle, default: 0] += sets / Double(recent.count) }
+            for (muscle, sets) in month.muscleSets {
+                result[muscle, default: 0] += sets / month.monthFraction / Double(recent.count)
+            }
         }
 
         var result: [BodyMonth] = []
