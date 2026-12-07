@@ -14,6 +14,7 @@ struct LiveWorkoutView: View {
     @State private var showsFinishDialog = false
     @State private var showsPicker = false
     @State private var infoExercise: Exercise?
+    @State private var historyExercise: Exercise?
     @FocusState private var focusedField: SetField?
 
     private var sets: [SetEntry] { session.sets ?? [] }
@@ -124,6 +125,16 @@ struct LiveWorkoutView: View {
                 ExerciseInfoSheet(exercise: exercise)
                     .presentationDetents([.medium])
             }
+            .sheet(item: $historyExercise) { exercise in
+                NavigationStack {
+                    ExerciseDetailView(exerciseKey: exercise.key, fallbackName: exercise.name)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Fertig") { historyExercise = nil }
+                            }
+                        }
+                }
+            }
             .onAppear {
                 loadHints()
                 if !DemoData.isEnabled { RestTimer.requestPermission() }
@@ -212,6 +223,11 @@ struct LiveWorkoutView: View {
                             infoExercise = exercise
                         } label: {
                             Label("Ausführung", systemImage: "info.circle")
+                        }
+                        Button {
+                            historyExercise = exercise
+                        } label: {
+                            Label("Verlauf & Rekorde", systemImage: "chart.xyaxis.line")
                         }
                     }
                     Button(role: .destructive) {

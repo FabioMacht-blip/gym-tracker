@@ -41,6 +41,8 @@ struct DayNutrition {
     var kcal: Double
     var protein: Double
     var waterMl: Int
+    var carbs: Double = 0
+    var fat: Double = 0
 }
 
 struct MotivationInput {

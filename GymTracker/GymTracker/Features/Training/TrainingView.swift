@@ -337,16 +337,22 @@ struct ExerciseLibraryView: View {
                     EmptyStateView(icon: "magnifyingglass", title: "Nichts gefunden", message: "Probier einen anderen Namen oder eine andere Muskelgruppe.")
                 }
                 ForEach(filtered) { exercise in
-                    ExerciseRow(
-                        name: exercise.name,
-                        primary: exercise.primaryMuscles,
-                        secondary: exercise.secondaryMuscles,
-                        detail: exercise.primaryMuscles.map(\.title).joined(separator: ", "),
-                        trailing: nil
-                    )
-                    .padding(.horizontal, Spacing.m)
-                    .padding(.vertical, Spacing.xs)
-                    .background(RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous).fill(Theme.card))
+                    NavigationLink {
+                        ExerciseDetailView(exerciseKey: exercise.key, fallbackName: exercise.name)
+                    } label: {
+                        ExerciseRow(
+                            name: exercise.name,
+                            primary: exercise.primaryMuscles,
+                            secondary: exercise.secondaryMuscles,
+                            detail: exercise.primaryMuscles.map(\.title).joined(separator: ", "),
+                            trailing: nil
+                        )
+                        .padding(.horizontal, Spacing.m)
+                        .padding(.vertical, Spacing.xs)
+                        .background(RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous).fill(Theme.card))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, Spacing.screen)

@@ -89,7 +89,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -97,7 +97,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 1. ✅ Grundgerüst: XcodeGen-Projekt, SwiftData-Modelle, Tabs, CI
 2. ✅ Design-System + Showcase (wartet auf Freigabe)
 3. Körperkarte (17 Regionen, Live/Session/Woche/Gesamt, Detailseite) – teilweise: 3D-Körper (v0.6), Figur, Woche/Gesamt-Heatmap,
-   Muskel-Tippen, Vernachlässigt-Hinweis; offen: Detailseite, Erholungsstatus, Live/Session
+   Muskel-Tippen, Vernachlässigt-Hinweis, Detailseite mit Erholungsstatus (v0.9); offen: Live/Session
 4. ✅ (v0.5) Training: Übungsbibliothek (~97, `Support/ExerciseLibrary.swift`), Einrichtung + Plan-Generator
    (`PlanGenerator`), Plan-Editor, Live-Training (`Features/Workout`), Pausentimer mit Mitteilung, Zusammenfassung
    mit Rekorden/XP, Verlauf; doppelte Progression (`Progression`). Laufendes Training liegt als `WorkoutSession`
@@ -122,3 +122,14 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
      danach Angebot, die letzte automatische Sicherung zurückzuspielen. Neue Modell-Felder immer mit Standardwert anlegen!
    - Scanner/Mengen-Ansicht: bei Getränken Auswahl „Essen / Wasser / Beides“ (`DrinkMode`, pro Produkt gemerkt in
      `FoodItem.drinkModeRaw`). „Wasser“ legt einen `WaterEntry` an (Wasser-Ring), keine Kalorien.
+10. ✅ (v0.9) Fortschritt sichtbar machen – reine Logik in `Support/ProgressEngines.swift` (`SessionLog`/`SetLog` als
+    SwiftData-freie Kopie der Trainings, getestet in `ProgressEngineTests`):
+    - `ExerciseHistoryEngine`: Verlauf je Übung (`ExerciseHistory`/`ExerciseDay`), Rekorde werden aus dem Verlauf
+      berechnet (Hauptkennzahl 1RM nach Epley bzw. Wdh. bei Körpergewicht), nicht aus `SetEntry.isPersonalRecord`.
+      Ansicht `ExerciseDetailView(exerciseKey:)` (Diagramm 1RM/Gewicht/Volumen/Wdh., 3M/6M/1J/Alle, Bestwerte, alle Trainings),
+      `RecordsView` (alle Übungen + neue Rekorde). Erreichbar aus Fortschritt, Übungsbibliothek, Trainingsdetails, Live-Training (…-Menü).
+    - `BodyTrend`: 7-Tage-Durchschnitt, Veränderung 30 Tage, Tempo/Woche; Karte „Körper“ in Fortschritt (Gewicht, Umfänge, KFA).
+    - `NutritionHistory`: Durchschnitte, Ziel-Treffer, Wochenwerte, Makro-Anteile → `NutritionHistoryView`
+      (Ernährung › Diagramm-Knopf oben rechts, Fortschritt › Ernährung).
+    - `MuscleInsights`: Erholung (72/48/36 h je Muskelgröße, ×0,75 bei < 4 Sätzen, ×1,25 bei > 8) und Sätze pro Woche
+      (Ziel 10–20) → `MuscleDetailView` (aus Körperkarte, Muskelliste, 3D-Vollbild).

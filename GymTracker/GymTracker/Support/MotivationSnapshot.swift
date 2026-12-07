@@ -39,20 +39,22 @@ struct MotivationSnapshot {
     func earned(since date: Date) -> [Badge] { earned.filter { ($0.earnedAt ?? .distantPast) >= date } }
 
     /// Tageswerte der Ernährung (heute zählt erst, wenn der Tag vorbei ist – sonst würde eine Serie zu früh brechen).
-    static func days(meals: [MealEntry], water: [WaterEntry], now: Date, calendar: Calendar) -> [DayNutrition] {
+    static func days(meals: [MealEntry], water: [WaterEntry], now: Date, calendar: Calendar, includeToday: Bool = false) -> [DayNutrition] {
         var byDay: [Date: DayNutrition] = [:]
         let today = calendar.startOfDay(for: now)
         for meal in meals {
             let day = calendar.startOfDay(for: meal.date)
-            guard day < today else { continue }
+            guard day < today || (includeToday && day == today) else { continue }
             var entry = byDay[day] ?? DayNutrition(day: day, kcal: 0, protein: 0, waterMl: 0)
             entry.kcal += meal.kcal
             entry.protein += meal.protein
+            entry.carbs += meal.carbs
+            entry.fat += meal.fat
             byDay[day] = entry
         }
         for drink in water {
             let day = calendar.startOfDay(for: drink.date)
-            guard day < today else { continue }
+            guard day < today || (includeToday && day == today) else { continue }
             var entry = byDay[day] ?? DayNutrition(day: day, kcal: 0, protein: 0, waterMl: 0)
             entry.waterMl += drink.milliliters
             byDay[day] = entry

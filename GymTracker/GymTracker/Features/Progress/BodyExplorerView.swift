@@ -6,6 +6,7 @@ struct BodyExplorerView: View {
     let model: ProgressViewModel
     @State private var range: BodyMapRange
     @State private var selectedMuscle: Muscle?
+    @State private var detailMuscle: Muscle?
     @Environment(\.dismiss) private var dismiss
 
     init(model: ProgressViewModel, initialRange: BodyMapRange = .week) {
@@ -47,6 +48,16 @@ struct BodyExplorerView: View {
             }
             .padding(.horizontal, Spacing.screen)
             .padding(.bottom, Spacing.m)
+        }
+        .sheet(item: $detailMuscle) { muscle in
+            NavigationStack {
+                MuscleDetailView(muscle: muscle)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Fertig") { detailMuscle = nil }
+                        }
+                    }
+            }
         }
     }
 
@@ -97,6 +108,17 @@ struct BodyExplorerView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Theme.textTertiary)
             }
+            Button {
+                Haptics.tap()
+                detailMuscle = muscle
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.body.weight(.bold))
+                    .frame(width: 44, height: 44)
+                    .background(Theme.cardRaised, in: Circle())
+                    .foregroundStyle(Theme.textPrimary)
+            }
+            .accessibilityLabel("Details zu \(muscle.title)")
         }
         .card()
     }

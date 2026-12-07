@@ -15,6 +15,8 @@ struct ProgressOverviewView: View {
     @State private var selectedMuscle: Muscle?
     @State private var showsMeasurementEditor = false
     @State private var showsExplorer = UserDefaults.standard.string(forKey: "initialTab") == "koerper"
+    @State private var route: ProgressRoute? = ProgressRoute.launch
+    @State private var bodyMetric: BodyMetric = .weight
 
     private var model: ProgressViewModel { ProgressViewModel(now: AppClock.now, sessions: sessions) }
 
@@ -25,6 +27,7 @@ struct ProgressOverviewView: View {
     var body: some View {
         let model = model
         let snapshot = snapshot
+        let histories = ExerciseHistoryEngine.histories(SessionLog.logs(from: sessions, now: AppClock.now))
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.l) {
@@ -36,11 +39,13 @@ struct ProgressOverviewView: View {
                     }
 
                     TrendsCard(trends: TrendEngine.trends(snapshot.input))
+                    recordsCard(histories)
                     bodyMapCard(model)
+                    weightCard
+                    nutritionCard
                     awardsCard(snapshot)
                     muscleListCard(model)
                     recapCard(snapshot)
-                    weightCard
                 }
                 .padding(.horizontal, Spacing.screen)
                 .padding(.bottom, Spacing.l)
@@ -50,6 +55,14 @@ struct ProgressOverviewView: View {
             .navigationTitle("Fortschritt")
             .navigationDestination(isPresented: $showsAwards) {
                 AwardsView(badges: snapshot.badges)
+            }
+            .navigationDestination(item: $route) { route in
+                switch route {
+                case .exercise(let key): ExerciseDetailView(exerciseKey: key)
+                case .records: RecordsView()
+                case .muscle(let muscle): MuscleDetailView(muscle: muscle)
+                case .nutrition: NutritionHistoryView()
+                }
             }
             .fullScreenCover(item: $recap) { recap in
                 RecapView(recap: recap, badges: snapshot.earned.filter { badge in
@@ -125,8 +138,13 @@ struct ProgressOverviewView: View {
             legend
 
             if let muscle = selectedMuscle {
-                selectedMuscleRow(muscle, model: model)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                NavigationLink {
+                    MuscleDetailView(muscle: muscle)
+                } label: {
+                    selectedMuscleRow(muscle, model: model)
+                }
+                .buttonStyle(.plain)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             } else {
                 Text("Ziehen zum Drehen · Tippe auf einen Muskel für Details.")
                     .font(.caption)
@@ -191,6 +209,9 @@ struct ProgressOverviewView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Theme.textTertiary)
             }
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Theme.textTertiary)
         }
         .padding(Spacing.m)
         .background(RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous).fill(Theme.cardRaised.opacity(0.6)))
@@ -285,6 +306,9 @@ struct ProgressOverviewView: View {
             } else {
                 ForEach(top) { row in
                     let value = range == .week ? row.weeklySets : row.totalSets
+                    NavigationLink {
+                        MuscleDetailView(muscle: row.muscle)
+                    } label: {
                     VStack(alignment: .leading, spacing: Spacing.xs + 2) {
                         HStack {
                             Text(row.muscle.title)
@@ -297,46 +321,167 @@ struct ProgressOverviewView: View {
                         }
                         ProgressBar(progress: value / maxValue, color: Theme.accentFill, height: 6)
                     }
+                    .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
         .card()
     }
 
-    @ViewBuilder
-    private var weightCard: some View {
-        let points = measurements.compactMap { m in m.weightKg.map { WeightPoint(date: m.date, kg: $0) } }
-        VStack(alignment: .leading, spacing: Spacing.m) {
+    // MARK: Rekorde
+
+    private func recordsCard(_ histories: [ExerciseHistory]) -> some View {
+        let since = Calendar.gym.date(byAdding: .day, value: -60, to: AppClock.now)
+        let recent = ExerciseHistoryEngine.recentRecords(histories, since: since, limit: 3)
+        return VStack(alignment: .leading, spacing: Spacing.m) {
             HStack(alignment: .firstTextBaseline) {
-                SectionHeader(title: "Körpergewicht")
+                SectionHeader(title: "Rekorde")
+                Spacer()
+                Text("\(histories.count) Übungen")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if recent.isEmpty {
+                Text(histories.isEmpty
+                     ? "Nach deinem ersten Training siehst du hier Bestwerte und Verlauf jeder Übung."
+                     : "In den letzten 60 Tagen kein neuer Rekord – Zeit, das Gewicht zu steigern!")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(recent) { event in
+                        NavigationLink {
+                            ExerciseDetailView(exerciseKey: event.history.key, fallbackName: event.history.name)
+                        } label: {
+                            RecordEventRow(event: event)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            NavigationLink {
+                RecordsView()
+            } label: {
+                Label("Alle Übungen & Verläufe", systemImage: "chart.xyaxis.line")
+            }
+            .buttonStyle(.secondary)
+        }
+        .card()
+    }
+
+    // MARK: Ernährung
+
+    private var nutritionCard: some View {
+        let profile = profiles.first
+        let goals = NutritionGoalsInput(
+            kcal: Double(profile?.calorieGoal ?? 2600),
+            protein: Double(profile?.proteinGoal ?? 150),
+            carbs: Double(profile?.carbsGoal ?? 300),
+            fat: Double(profile?.fatGoal ?? 75),
+            waterMl: profile?.waterGoalMl ?? 3000
+        )
+        let all = MotivationSnapshot.days(meals: meals, water: water, now: AppClock.now, calendar: .gym)
+        let days = NutritionHistory.days(all, lastDays: 7, now: AppClock.now)
+        let summary = NutritionHistory.summary(days, totalDays: 7, goals: goals)
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader(title: "Ernährung")
+                Spacer()
+                Text("letzte 7 Tage")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if summary.loggedDays == 0 {
+                Text("Trag dein Essen ein – hier siehst du dann Durchschnitte und Ziel-Treffer.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                HStack(spacing: 0) {
+                    miniStat("Ø kcal", Fmt.number(summary.avgKcal), color: Theme.calories)
+                    miniStat("Ø Protein", "\(Fmt.number(summary.avgProtein)) g", color: Theme.protein)
+                    miniStat("Protein-Ziel", "\(summary.proteinHits)/\(summary.loggedDays)", color: Theme.protein)
+                    miniStat("Wasser-Ziel", "\(summary.waterHits)/7", color: Theme.water)
+                }
+            }
+            NavigationLink {
+                NutritionHistoryView()
+            } label: {
+                Label("Ernährung im Rückblick", systemImage: "chart.bar.fill")
+            }
+            .buttonStyle(.secondary)
+        }
+        .card()
+    }
+
+    private func miniStat(_ title: String, _ value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.number(18, weight: .bold))
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Körper
+
+    private var weightCard: some View {
+        let available = BodyMetric.allCases.filter { metric in
+            measurements.compactMap { metric.value(of: $0) }.count >= 2
+        }
+        let metric = available.contains(bodyMetric) ? bodyMetric : .weight
+        let values: [(date: Date, value: Double)] = measurements.compactMap { m in
+            metric.value(of: m).map { (date: m.date, value: $0) }
+        }
+        let points = BodyTrend.points(values)
+        let lastWeight = measurements.last(where: { $0.weightKg != nil })?.weightKg
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader(title: "Körper")
                 Spacer()
                 if let last = points.last {
-                    Text("\(Fmt.weight(last.kg)) kg")
+                    Text("\(Fmt.weight(last.average)) \(metric.unit)")
                         .font(.number(20))
                         .foregroundStyle(Theme.textPrimary)
                 }
             }
-            if points.count >= 2 {
-                let lower = ((points.map(\.kg).min() ?? 0) - 1.5).rounded(.down)
-                let upper = ((points.map(\.kg).max() ?? 0) + 1.5).rounded(.up)
-                Chart(points) { point in
-                    AreaMark(x: .value("Datum", point.date), yStart: .value("kg", lower), yEnd: .value("kg", point.kg))
-                        .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom))
-                        .interpolationMethod(.catmullRom)
-                    LineMark(x: .value("Datum", point.date), y: .value("kg", point.kg))
-                        .foregroundStyle(Theme.accent)
-                        .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .interpolationMethod(.catmullRom)
-                }
-                .chartYScale(domain: lower...upper)
-                .chartXAxis {
-                    AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
-                        AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Fmt.locale))
+            if available.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Spacing.s) {
+                        ForEach(available) { item in
+                            Button(item.title) {
+                                Haptics.selection()
+                                withAnimation(.snappy) { bodyMetric = item }
+                            }
+                            .buttonStyle(.chip(item == metric ? Theme.textPrimary : Theme.textSecondary))
+                        }
                     }
                 }
-                .frame(height: 160)
+            }
+            if points.count >= 2 {
+                bodyChart(points)
+                HStack(spacing: 0) {
+                    if let change = BodyTrend.change(points) {
+                        miniStat("30 Tage", signed(change, unit: metric.unit), color: Theme.textPrimary)
+                    }
+                    if let rate = BodyTrend.weeklyRate(points) {
+                        miniStat("Tempo / Woche", signed(rate, unit: metric.unit), color: Theme.textPrimary)
+                    }
+                    miniStat("Messungen", "\(points.count)", color: Theme.textPrimary)
+                }
+                Text("Linie = 7-Tage-Durchschnitt, Punkte = einzelne Messungen. So stören Tagesschwankungen nicht.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Trag dein Gewicht ein, um den Verlauf zu sehen.")
+                Text("Trag dein Gewicht regelmäßig ein (am besten morgens), um den Verlauf zu sehen.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -359,8 +504,65 @@ struct ProgressOverviewView: View {
         .card()
         .sheet(isPresented: $showsMeasurementEditor) {
             NavigationStack {
-                MeasurementEditorView(lastWeight: points.last?.kg)
+                MeasurementEditorView(lastWeight: lastWeight)
             }
+        }
+    }
+
+    private func bodyChart(_ points: [TrendPoint]) -> some View {
+        let all = points.map(\.value) + points.map(\.average)
+        let lower = ((all.min() ?? 0) - 1).rounded(.down)
+        let upper = ((all.max() ?? 0) + 1).rounded(.up)
+        return Chart {
+            ForEach(points) { point in
+                PointMark(x: .value("Datum", point.date), y: .value("Wert", point.value))
+                    .foregroundStyle(Theme.textTertiary)
+                    .symbolSize(16)
+            }
+            ForEach(points) { point in
+                LineMark(x: .value("Datum", point.date), y: .value("Durchschnitt", point.average))
+                    .foregroundStyle(Theme.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.monotone)
+            }
+        }
+        .chartYScale(domain: lower...upper)
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisGridLine().foregroundStyle(Theme.stroke.opacity(0.5))
+                AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Fmt.locale))
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { _ in
+                AxisGridLine().foregroundStyle(Theme.stroke.opacity(0.5))
+                AxisValueLabel()
+            }
+        }
+        .frame(height: 180)
+    }
+
+    private func signed(_ value: Double, unit: String) -> String {
+        let rounded = (value * 10).rounded() / 10
+        if rounded == 0 { return "± 0 \(unit)" }
+        return "\(rounded > 0 ? "+" : "−")\(Fmt.number(abs(rounded), digits: 1)) \(unit)"
+    }
+}
+
+/// Direkt geöffnete Unterseiten (Launch-Argumente für Screenshots).
+enum ProgressRoute: Hashable {
+    case exercise(String)
+    case records
+    case muscle(Muscle)
+    case nutrition
+
+    static var launch: ProgressRoute? {
+        switch UserDefaults.standard.string(forKey: "initialTab") {
+        case "uebung": .exercise("bench_press")
+        case "rekorde": .records
+        case "muskel": .muscle(.chest)
+        case "ernaehrungsverlauf": .nutrition
+        default: nil
         }
     }
 }
@@ -369,10 +571,4 @@ struct ProgressOverviewView: View {
     ProgressOverviewView()
         .modelContainer(DataStore.preview)
         .preferredColorScheme(.dark)
-}
-
-private struct WeightPoint: Identifiable {
-    let date: Date
-    let kg: Double
-    var id: Date { date }
 }

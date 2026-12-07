@@ -48,5 +48,9 @@ WAIT=16 shot 17-koerper         -initialTab koerper -appearance dark
 WAIT=12 shot 18-abzeichen       -initialTab abzeichen -appearance dark
 WAIT=12 shot 19-galerie         -initialTab galerie -appearance dark
 WAIT=10 shot 20-rueckblick      -initialTab rueckblick -appearance dark
+WAIT=12 shot 21-uebung         -initialTab uebung -appearance dark
+WAIT=12 shot 22-rekorde        -initialTab rekorde -appearance dark
+WAIT=14 shot 23-muskel         -initialTab muskel -appearance dark
+WAIT=12 shot 24-ernaehrungsverlauf -initialTab ernaehrungsverlauf -appearance dark
 
 xcrun simctl shutdown "$UDID" || true

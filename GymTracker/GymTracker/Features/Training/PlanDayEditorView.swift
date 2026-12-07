@@ -246,6 +246,15 @@ struct SessionDetailView: View {
                                 .foregroundStyle(Theme.textPrimary)
                         }
                     }
+                    if let exercise = group.sets.first?.exercise {
+                        NavigationLink {
+                            ExerciseDetailView(exerciseKey: exercise.key, fallbackName: exercise.name)
+                        } label: {
+                            Label("Verlauf & Rekorde", systemImage: "chart.xyaxis.line")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                        }
+                    }
                 }
                 .listRowBackground(Theme.card)
             }

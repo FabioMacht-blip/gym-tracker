@@ -176,6 +176,21 @@ enum DemoData {
         for hour in [7, 8, 9, 10] {
             context.insert(WaterEntry(date: at(hour), milliliters: 375))
         }
+        // Tage 10–84: wechselnde Mengen, manche Tage nicht erfasst (für den Ernährungs-Rückblick)
+        let variation: [Double] = [1.0, 0.85, 1.1, 0.95, 0.7, 1.05, 0.9]
+        for dayOffset in 10...84 where dayOffset % 6 != 0 {
+            guard let day = calendar.date(byAdding: .day, value: -dayOffset, to: today),
+                  let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) else { continue }
+            let factor = variation[dayOffset % variation.count]
+            context.insert(MealEntry(date: noon, mealType: .lunch, food: chicken, grams: 260 * factor))
+            context.insert(MealEntry(date: noon, mealType: .lunch, food: rice, grams: 320 * factor))
+            context.insert(MealEntry(date: noon, mealType: .breakfast, food: skyr, grams: 400 * factor))
+            context.insert(MealEntry(date: noon, mealType: .breakfast, food: oats, grams: 110))
+            if dayOffset % 2 == 0 {
+                context.insert(MealEntry(date: noon, mealType: .snack, food: protein, grams: 45))
+            }
+            context.insert(WaterEntry(date: noon, milliliters: Int(2600 * factor)))
+        }
         // Die letzten 9 Tage: Protein- und Wasserziel erreicht (für Serien-Abzeichen und Trends)
         for dayOffset in 1...9 {
             guard let day = calendar.date(byAdding: .day, value: -dayOffset, to: today),
@@ -188,11 +203,19 @@ enum DemoData {
             context.insert(WaterEntry(date: noon, milliliters: 3000))
         }
 
-        // Körper
-        for weekOffset in 0..<8 {
-            if let date = calendar.date(byAdding: .day, value: -7 * weekOffset, to: today) {
-                context.insert(BodyMeasurement(date: date, weightKg: 78.4 - Double(weekOffset) * 0.35))
+        // Körper: alle 3 Tage gewogen (26 Wochen, leichter Aufbau mit Tagesschwankungen), monatlich Umfänge
+        let wiggle: [Double] = [0.0, 0.4, -0.3, 0.6, -0.5, 0.2, -0.1, 0.5, -0.4, 0.3]
+        for (step, dayOffset) in stride(from: 0, through: 180, by: 3).enumerated() {
+            guard let date = calendar.date(byAdding: .day, value: -dayOffset, to: today) else { continue }
+            let trend = 78.4 - Double(dayOffset) * 0.022
+            let measurement = BodyMeasurement(date: date, weightKg: dayOffset == 0 ? 78.4 : trend + wiggle[step % wiggle.count])
+            if dayOffset % 30 == 0 {
+                let months = Double(dayOffset / 30)
+                measurement.waistCm = 82.5 - months * 0.2
+                measurement.armCm = 37.5 - months * 0.25
+                measurement.chestCm = 103 - months * 0.4
             }
+            context.insert(measurement)
         }
 
         // Motivation

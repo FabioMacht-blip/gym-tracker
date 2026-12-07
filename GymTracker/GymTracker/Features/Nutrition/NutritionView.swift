@@ -89,6 +89,17 @@ struct NutritionView: View {
             .screenBackground()
             .floatingTabBarInset()
             .navigationTitle("Ernährung")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        NutritionHistoryView()
+                    } label: {
+                        Image(systemName: "chart.bar.xaxis")
+                            .font(.body.weight(.semibold))
+                    }
+                    .accessibilityLabel("Ernährung im Rückblick")
+                }
+            }
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
             .sheet(item: $addRequest) { request in
                 AddFoodView(mealType: request.mealType, day: day, startsWithScanner: request.scanner)
