@@ -48,6 +48,7 @@ struct HealthCheckView: View {
             .padding(.bottom, Spacing.xl)
         }
         .screenBackground()
+        .floatingTabBarInset()
         .navigationTitle("Dein Check")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

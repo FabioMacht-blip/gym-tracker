@@ -83,6 +83,8 @@ struct ActivityHistoryView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        // Nach der eigenen Leiste: so liegt „zurücksetzen“ über der schwebenden Tab-Leiste.
+        .floatingTabBarInset()
         .alert(
             pendingReset.count == 1 ? "Aktivität zurücksetzen?" : "\(pendingReset.count) Aktivitäten zurücksetzen?",
             isPresented: Binding(get: { !pendingReset.isEmpty }, set: { if !$0 { pendingReset = [] } })

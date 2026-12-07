@@ -69,6 +69,7 @@ struct MuscleDetailView: View {
             .padding(.bottom, Spacing.xl)
         }
         .screenBackground()
+        .floatingTabBarInset()
         .navigationTitle(muscle.title)
         .navigationBarTitleDisplayMode(.large)
     }

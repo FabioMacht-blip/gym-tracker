@@ -39,6 +39,7 @@ struct ExerciseDetailView: View {
             .padding(.bottom, Spacing.xl)
         }
         .screenBackground()
+        .floatingTabBarInset()
         .navigationTitle(history?.name ?? fallbackName)
         .navigationBarTitleDisplayMode(.inline)
     }

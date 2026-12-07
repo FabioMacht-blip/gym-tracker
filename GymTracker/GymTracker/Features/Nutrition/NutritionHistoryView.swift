@@ -98,6 +98,7 @@ struct NutritionHistoryView: View {
             .padding(.bottom, Spacing.xl)
         }
         .screenBackground()
+        .floatingTabBarInset()
         .navigationTitle("Ernährung im Rückblick")
         .navigationBarTitleDisplayMode(.inline)
     }

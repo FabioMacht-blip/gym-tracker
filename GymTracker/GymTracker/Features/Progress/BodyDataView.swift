@@ -55,6 +55,7 @@ struct BodyDataView: View {
         }
         .scrollContentBackground(.hidden)
         .screenBackground()
+        .floatingTabBarInset()
         .navigationTitle("Körperdaten")
         .sheet(item: $editing) { request in
             NavigationStack {

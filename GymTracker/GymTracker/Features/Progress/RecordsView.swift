@@ -65,6 +65,7 @@ struct RecordsView: View {
             .padding(.bottom, Spacing.xl)
         }
         .screenBackground()
+        .floatingTabBarInset()
         .navigationTitle("Übungen & Rekorde")
         .searchable(text: $search, prompt: "Übung suchen")
     }
