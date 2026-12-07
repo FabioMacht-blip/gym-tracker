@@ -193,7 +193,7 @@ struct LiveWorkoutView: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise?.name ?? "Übung")
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.system(.headline, design: .default, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Ziel: \(exerciseSets.count) × \(target)\(isTimed ? " s" : "")")
                         .font(.caption.weight(.medium))
@@ -273,7 +273,7 @@ struct LiveWorkoutView: View {
                 }
             }
         }
-        .card(glow: allDone ? Theme.accent : nil)
+        .card()
         .animation(.snappy, value: allDone)
     }
 
@@ -376,7 +376,6 @@ struct SetRowView: View {
                     }
                 }
                 .frame(width: 44, height: 44)
-                .shadow(color: set.isDone ? Theme.accentFill.opacity(0.5) : .clear, radius: 8)
                 .overlay(alignment: .topTrailing) {
                     if set.isPersonalRecord {
                         Image(systemName: "trophy.fill")

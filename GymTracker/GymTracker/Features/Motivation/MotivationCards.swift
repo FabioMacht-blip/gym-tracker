@@ -20,7 +20,7 @@ struct StreakCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Overline(text: "Serie", color: Theme.streak)
                         Text(streak.headline)
-                            .font(.system(.title3, design: .rounded, weight: .heavy))
+                            .font(.system(.title3, design: .default, weight: .heavy))
                             .foregroundStyle(Theme.textPrimary)
                     }
                     Spacer()
@@ -33,7 +33,7 @@ struct StreakCard: View {
                 WeekStrip(days: weekDays)
                     .padding(.bottom, Spacing.xs)
             }
-            .card(glow: streak.isAtRisk ? Theme.streak : nil)
+            .card()
         }
         .buttonStyle(PressScaleStyle())
         .sheet(isPresented: $showsDetail) {
@@ -70,7 +70,7 @@ struct StreakDetailView: View {
                 StreakFlame(count: streak.current, size: 54)
                     .padding(.top, Spacing.xl)
                 Text(streak.headline)
-                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                 HStack(spacing: Spacing.s) {
                     StatTile(icon: "flame.fill", title: "Aktuell", value: "\(streak.current)", unit: "Wo.", tint: Theme.streak)
@@ -167,7 +167,6 @@ struct ChallengeCard: View {
                         style: StrokeStyle(lineWidth: 10, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: Theme.accentFill.opacity(0.4), radius: 6)
                 Image(systemName: challenge.isCompleted ? "checkmark" : challenge.symbol)
                     .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(Theme.accent)
@@ -176,7 +175,7 @@ struct ChallengeCard: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Overline(text: challenge.title, color: Theme.accent)
                 Text(challenge.isCompleted ? "Geschafft! Die Medaille gehört dir." : challenge.goalText)
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .font(.system(.headline, design: .default, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(challenge.progressText)
@@ -190,7 +189,7 @@ struct ChallengeCard: View {
             }
             Spacer(minLength: 0)
         }
-        .card(glow: challenge.isCompleted ? Theme.accent : nil)
+        .card()
     }
 }
 
@@ -208,7 +207,7 @@ struct NextBadgeCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Overline(text: "Fast geschafft", color: Theme.gold)
                 Text(badge.title)
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .font(.system(.headline, design: .default, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                 Text(badge.detail)
                     .font(.caption)
@@ -250,7 +249,7 @@ struct NewBadgeBanner: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Overline(text: badges.count == 1 ? "Neues Abzeichen!" : "\(badges.count) neue Abzeichen!", color: Theme.gold)
                     Text(badges.first?.title ?? "")
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.system(.headline, design: .default, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("+\(badges.count * Badge.xp) XP · Tippen zum Ansehen")
                         .font(.caption)
@@ -261,7 +260,7 @@ struct NewBadgeBanner: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Theme.textTertiary)
             }
-            .card(glow: Theme.gold)
+            .card()
         }
         .buttonStyle(PressScaleStyle())
     }
@@ -327,7 +326,7 @@ struct RecapBanner: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Overline(text: "Dein Rückblick ist da", color: Theme.accent)
                     Text("\(recap.monthName) in Zahlen")
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.system(.headline, design: .default, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("\(recap.workouts) Trainings · \(Fmt.volume(recap.volume))")
                         .font(.caption)
@@ -338,7 +337,7 @@ struct RecapBanner: View {
                     .font(.system(size: 30))
                     .foregroundStyle(Theme.accent)
             }
-            .card(glow: Theme.accent)
+            .card()
         }
         .buttonStyle(PressScaleStyle())
     }

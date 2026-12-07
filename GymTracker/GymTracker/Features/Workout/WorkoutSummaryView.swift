@@ -30,11 +30,10 @@ struct WorkoutSummaryView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 64, weight: .bold))
                         .foregroundStyle(Theme.accentFill)
-                        .shadow(color: Theme.accentFill.opacity(0.6), radius: 16)
                         .scaleEffect(appeared ? 1 : 0.4)
                         .opacity(appeared ? 1 : 0)
                     Text("Training geschafft!")
-                        .font(.system(size: 30, weight: .heavy, design: .rounded))
+                        .font(.system(size: 30, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                     Text(session.planDayName)
                         .font(.subheadline)
@@ -122,7 +121,7 @@ struct WorkoutSummaryView: View {
                     .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(streak.headline)
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.system(.headline, design: .default, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Diese Woche \(streak.thisWeekWorkouts) von \(streak.goal) Trainings")
                         .font(.caption)
@@ -166,11 +165,11 @@ struct WorkoutShareCard: View {
         VStack(alignment: .leading, spacing: Spacing.l) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("TRAINING GESCHAFFT")
-                    .font(.system(.caption, design: .rounded, weight: .heavy))
+                    .font(.system(.caption, design: .default, weight: .heavy))
                     .tracking(1.5)
                     .foregroundStyle(Theme.onAccent.opacity(0.7))
                 Text(session.planDayName.isEmpty ? "Training" : session.planDayName)
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .font(.system(size: 30, weight: .bold))
                     .foregroundStyle(Theme.onAccent)
                 Text(Fmt.weekdayDayMonth(session.startDate))
                     .font(.subheadline.weight(.semibold))
@@ -199,7 +198,7 @@ struct WorkoutShareCard: View {
     private func stat(_ value: String, _ title: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(value)
-                .font(.system(size: 24, weight: .heavy, design: .rounded))
+                .font(.system(size: 24, weight: .bold))
                 .foregroundStyle(Theme.onAccent)
             Text(title)
                 .font(.caption.weight(.semibold))

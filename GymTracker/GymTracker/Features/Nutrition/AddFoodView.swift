@@ -119,7 +119,7 @@ struct AddFoodView: View {
                     .font(.system(size: 26, weight: .semibold))
                     .foregroundStyle(tint)
                 Text(title)
-                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .font(.system(.subheadline, design: .default, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
             }
             .frame(maxWidth: .infinity, minHeight: 92)
@@ -184,7 +184,7 @@ struct FoodRow: View {
         HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(food.name)
-                    .font(.system(.body, design: .rounded, weight: .semibold))
+                    .font(.system(.body, design: .default, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 HStack(spacing: Spacing.s) {

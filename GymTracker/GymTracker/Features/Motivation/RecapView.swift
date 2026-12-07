@@ -151,7 +151,7 @@ struct RecapView: View {
                 .font(.system(size: 44, weight: .bold))
                 .opacity(0.9)
             Text(item.overline.uppercased())
-                .font(.system(.headline, design: .rounded, weight: .heavy))
+                .font(.system(.headline, design: .default, weight: .heavy))
                 .tracking(1.5)
                 .opacity(0.85)
             Text(item.value)
@@ -159,7 +159,7 @@ struct RecapView: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.4)
             Text(item.caption)
-                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .font(.system(.title3, design: .default, weight: .semibold))
                 .opacity(0.9)
                 .fixedSize(horizontal: false, vertical: true)
             if let muscle = item.muscle {
@@ -235,7 +235,7 @@ struct RecapShareCard: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MEIN MONAT")
-                        .font(.system(.caption, design: .rounded, weight: .heavy))
+                        .font(.system(.caption, design: .default, weight: .heavy))
                         .tracking(1.5)
                         .foregroundStyle(Theme.onAccent.opacity(0.7))
                     Text(recap.monthYear)

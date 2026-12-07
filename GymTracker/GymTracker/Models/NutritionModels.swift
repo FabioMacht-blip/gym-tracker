@@ -19,6 +19,9 @@ final class FoodItem {
     var servingGrams: Double?
     /// true = vom Nutzer angelegt oder gescannt, false = mitgelieferte Grundnahrungsmittel.
     var isCustom: Bool = true
+    /// Wie das Produkt zuletzt gezählt wurde (`DrinkMode.rawValue`, leer = noch nie gewählt).
+    /// Wird beim nächsten Scan wieder vorgeschlagen.
+    var drinkModeRaw: String = ""
 
     init(name: String, kcal: Double, protein: Double, carbs: Double, fat: Double) {
         self.name = name
@@ -31,6 +34,38 @@ final class FoodItem {
     var unit: String { isLiquid ? "ml" : "g" }
 
     var displayName: String { brand.isEmpty ? name : "\(name) · \(brand)" }
+
+    /// Getränk oder nahezu kalorienfrei (Wasser, Tee, Light-Getränke) → kann als Wasser zählen.
+    var canCountAsWater: Bool { isLiquid || kcalPer100g <= 5 }
+
+    /// Vorschlag beim Eintragen: zuletzt gewählter Modus, sonst Wasser für kalorienfreie Getränke.
+    var suggestedDrinkMode: DrinkMode {
+        if let mode = DrinkMode(rawValue: drinkModeRaw), canCountAsWater || mode == .food { return mode }
+        return isLiquid && kcalPer100g <= 5 ? .water : .food
+    }
+}
+
+/// Wohin ein Getränk gezählt wird.
+enum DrinkMode: String, CaseIterable, Identifiable {
+    /// Nur Kalorien/Makros (Mahlzeiten-Log).
+    case food
+    /// Nur Wasser-Ring, keine Kalorien (Wasser, Tee …).
+    case water
+    /// Beides: Nährwerte und Wasser (Saft, Milch, Iso-Getränk …).
+    case both
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .food: "Essen"
+        case .water: "Wasser"
+        case .both: "Beides"
+        }
+    }
+
+    var countsWater: Bool { self != .food }
+    var countsFood: Bool { self != .water }
 }
 
 @Model

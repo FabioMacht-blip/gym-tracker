@@ -35,7 +35,7 @@ struct QuickAddSheet: View {
                     onStartWorkout()
                     dismiss()
                 }
-                tile("Essen scannen", icon: "barcode.viewfinder", tint: Theme.carbs) {
+                tile("Essen & Getränke scannen", icon: "barcode.viewfinder", tint: Theme.carbs) {
                     onScanFood()
                     dismiss()
                 }
@@ -85,15 +85,15 @@ struct QuickAddSheet: View {
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(tint)
                 Text(title)
-                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .font(.system(.subheadline, design: .default, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .padding(Spacing.m)
             .background(RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous).fill(Theme.card))
-            .overlay(RoundedRectangle(cornerRadius: Radius.small + 4, style: .continuous).strokeBorder(Theme.stroke))
         }
         .buttonStyle(PressScaleStyle())
     }

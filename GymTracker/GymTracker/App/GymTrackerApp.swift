@@ -5,6 +5,8 @@ import SwiftUI
 struct GymTrackerApp: App {
     private let container: ModelContainer
     @AppStorage("appearance") private var appearance: String = AppearanceSetting.dark.rawValue
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var showsRecovery = false
 
     init() {
         container = DataStore.makeContainer(inMemory: DemoData.isEnabled)
@@ -13,6 +15,7 @@ struct GymTrackerApp: App {
         } else {
             DataStore.bootstrap(container.mainContext)
         }
+        _showsRecovery = State(initialValue: DataStore.recoveredFromFailure && AutoBackup.newest() != nil)
     }
 
     var body: some Scene {
@@ -20,8 +23,28 @@ struct GymTrackerApp: App {
             RootView()
                 .preferredColorScheme(colorScheme)
                 .tint(Theme.accent)
+                .alert("Daten wiederherstellen?", isPresented: $showsRecovery) {
+                    Button("Wiederherstellen") { restoreNewest() }
+                    Button("Neu anfangen", role: .cancel) {}
+                } message: {
+                    Text("Der Datenspeicher konnte nach dem Update nicht geöffnet werden. Die alten Dateien liegen im Ordner „Defekt“. Soll die letzte automatische Sicherung zurückgespielt werden?")
+                }
         }
         .modelContainer(container)
+        .onChange(of: scenePhase) { _, phase in
+            // Beim Verlassen der App automatisch sichern (Dateien-App › Gym Tracker › Sicherungen).
+            if phase == .background && !DataStore.recoveredFromFailure {
+                AutoBackup.run(context: container.mainContext)
+            }
+        }
+    }
+
+    private func restoreNewest() {
+        guard let url = AutoBackup.newest(),
+              let data = try? Data(contentsOf: url),
+              let file = try? Backup.decode(data) else { return }
+        try? Backup.restore(file, into: container.mainContext)
+        DataStore.recoveredFromFailure = false
     }
 
     private var colorScheme: ColorScheme? {

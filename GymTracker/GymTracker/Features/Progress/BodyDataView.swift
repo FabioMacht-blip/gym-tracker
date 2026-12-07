@@ -20,7 +20,7 @@ struct BodyDataView: View {
                     editing = EditRequest(measurement: nil)
                 } label: {
                     Label("Neue Messung", systemImage: "plus.circle.fill")
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.system(.headline, design: .default, weight: .bold))
                         .foregroundStyle(Theme.accent)
                 }
                 .listRowBackground(Theme.card)

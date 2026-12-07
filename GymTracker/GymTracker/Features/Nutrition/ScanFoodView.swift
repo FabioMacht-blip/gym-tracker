@@ -109,7 +109,6 @@ struct ScanFoodView: View {
         RoundedRectangle(cornerRadius: 16, style: .continuous)
             .strokeBorder(Theme.accentFill, style: StrokeStyle(lineWidth: 3, dash: [26, 14]))
             .frame(width: 250, height: 130)
-            .shadow(color: Theme.accentFill.opacity(0.6), radius: 8)
             .allowsHitTesting(false)
     }
 

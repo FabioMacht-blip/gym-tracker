@@ -21,7 +21,7 @@ struct FloatingTabBar: View {
             Capsule(style: .continuous)
                 .fill(.ultraThinMaterial)
                 .overlay(Capsule(style: .continuous).fill(Theme.card.opacity(0.75)))
-                .overlay(Capsule(style: .continuous).strokeBorder(Theme.stroke, lineWidth: 1))
+                .overlay(Capsule(style: .continuous).strokeBorder(Theme.stroke.opacity(0.5), lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
         )
         .padding(.horizontal, Spacing.l)
@@ -39,9 +39,9 @@ struct FloatingTabBar: View {
                     .font(.system(size: 19, weight: isSelected ? .bold : .medium))
                     .symbolEffect(.bounce, value: isSelected)
                 Text(tab.title)
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .font(.system(size: 10, weight: .medium))
             }
-            .foregroundStyle(isSelected ? Theme.accent : Theme.textSecondary)
+            .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textTertiary)
             .frame(maxWidth: .infinity, minHeight: Metrics.minTap)
             .contentShape(Rectangle())
         }
@@ -56,10 +56,9 @@ struct FloatingTabBar: View {
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 24, weight: .heavy))
-                .foregroundStyle(Theme.onAccent)
-                .frame(width: 56, height: 56)
-                .background(Circle().fill(Theme.accentFill))
-                .shadow(color: Theme.accentFill.opacity(0.55), radius: 12, y: 2)
+                .foregroundStyle(Theme.onPrimary)
+                .frame(width: 52, height: 52)
+                .background(Circle().fill(Theme.primaryFill))
         }
         .buttonStyle(PressScaleStyle())
         .frame(maxWidth: .infinity)

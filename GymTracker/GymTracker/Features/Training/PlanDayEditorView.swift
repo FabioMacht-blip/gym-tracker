@@ -13,7 +13,7 @@ struct PlanDayEditorView: View {
         List {
             Section("Tag") {
                 TextField("Name", text: $day.name)
-                    .font(.system(.body, design: .rounded, weight: .semibold))
+                    .font(.system(.body, design: .default, weight: .semibold))
                 HStack(spacing: Spacing.xs) {
                     ForEach(1...7, id: \.self) { weekday in
                         let selected = day.weekdays.contains(weekday)
@@ -22,7 +22,7 @@ struct PlanDayEditorView: View {
                             toggle(weekday)
                         } label: {
                             Text(Weekday.shortName(weekday))
-                                .font(.system(.caption, design: .rounded, weight: .bold))
+                                .font(.system(.caption, design: .default, weight: .bold))
                                 .foregroundStyle(selected ? Theme.onAccent : Theme.textPrimary)
                                 .frame(maxWidth: .infinity, minHeight: 38)
                                 .background(Circle().fill(selected ? Theme.accentFill : Theme.cardRaised))
@@ -48,7 +48,7 @@ struct PlanDayEditorView: View {
                     showsPicker = true
                 } label: {
                     Label("Übung hinzufügen", systemImage: "plus.circle.fill")
-                        .font(.system(.body, design: .rounded, weight: .semibold))
+                        .font(.system(.body, design: .default, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                 }
             } header: {

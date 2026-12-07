@@ -60,7 +60,6 @@ struct StreakFlame: View {
             icon.phaseAnimator([1.0, 1.06, 0.97, 1.03]) { content, phase in
                 content
                     .scaleEffect(x: 2 - phase, y: phase, anchor: .bottom)
-                    .shadow(color: Theme.streak.opacity(0.55), radius: 8 * phase)
             } animation: { _ in
                 .easeInOut(duration: 0.45)
             }
@@ -97,7 +96,7 @@ struct LevelBadge: View {
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                     Text(Leveling.title(forLevel: level))
-                        .font(.system(.subheadline, design: .rounded, weight: .bold))
+                        .font(.system(.subheadline, design: .default, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                 }
             }
@@ -143,7 +142,6 @@ struct WeekStrip: View {
             switch day.state {
             case .done:
                 Circle().fill(Theme.accentFill)
-                    .shadow(color: Theme.accentFill.opacity(0.5), radius: 6)
                 Image(systemName: "checkmark")
                     .font(.system(size: 13, weight: .heavy))
                     .foregroundStyle(Theme.onAccent)
@@ -200,6 +198,6 @@ struct RecordCard: View {
             }
             Spacer(minLength: 0)
         }
-        .card(glow: Theme.gold)
+        .card()
     }
 }

@@ -68,15 +68,20 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Design-Regeln
 
-- Farben nur aus `Theme` (dunkler Grund #0B0B0F, Karten #16161D, Akzent Lime #C6FF3D (`accent` für Text/Icons, `accentFill` für Flächen), Streak #FF8A3D, Gold für PRs;
-  Protein blau, Kohlenhydrate gelb, Fett pink – überall identisch).
-- Zahlen: `Font.number(_:)` (SF Pro Rounded, monospaced). Titel: `.screenTitle`, `.cardTitle`.
-- Karten über `.card()`, aktive Elemente mit `.card(glow: Theme.accent)`.
+- Stil (v0.8, vom Nutzer gewünscht: „kein Neon-Effekt“, Vorbild Apple Fitness / Nike): flach und ruhig.
+  Kein Glow, keine farbigen Schatten, keine leuchtenden Ränder. Nur `.black`-Schatten für schwebende Elemente.
+- Farben nur aus `Theme`: Grund echtes Schwarz #000000 (hell #F2F2F7), Karten #1C1C1E (hell weiß), `cardRaised` #2C2C2E;
+  Akzent gedämpftes Grün #B4E05A (`accent` für Text/Icons, `accentFill` für Flächen) – sparsam;
+  Streak #FF8A3D, Gold für PRs; Protein blau, Kohlenhydrate gelb, Fett pink, Wasser cyan – überall identisch.
+- Haupt-Buttons `.buttonStyle(.primary)` = weiße Kapsel mit schwarzer Schrift (hell: umgekehrt, `primaryFill`/`onPrimary`),
+  Nebenaktionen `.secondary` = graue Kapsel.
+- Typo: Texte/Titel in SF Pro (bold/heavy), nur Zahlen `Font.number(_:)` (SF Pro Rounded, monospaced).
+  Titel: `.screenTitle`, `.cardTitle`, `.sectionTitle`.
+- Karten über `.card()` (flach, ohne Rand). Hervorhebung über Inhalt (Overline, Button), nicht über Leuchten.
 - Tippflächen ≥ 56 pt (`Metrics.minTap`), Haupt-Buttons `.buttonStyle(.primary)`.
 - Jede Aktion bekommt Animation + Haptik (`Haptics`). Alle Animationen respektieren „Bewegung reduzieren“.
 - Leere Zustände immer mit `EmptyStateView` (Symbol + Text + nächster Schritt).
-- Stil-Vorbild (vom Nutzer gewünscht): dunkel + Neon-Lime, leuchtende Körperfigur (`BodyFigure`/`BodyMapPair`,
-  eigene Zeichnung in `Components/BodyMap.swift`), Muskelgruppen-Kreise, Übungs-Vorschaubilder (`BodyThumbnail`),
+- Bausteine: Körperfigur (`BodyFigure`/`BodyMapPair`, eigene Zeichnung in `Components/BodyMap.swift`), Muskelgruppen-Kreise, Übungs-Vorschaubilder (`BodyThumbnail`),
   große Zahlen mit Balken (`BigStatBars`), schwebende Tab-Leiste mit „+“ (`App/FloatingTabBar.swift`).
 - Tab-Inhalte brauchen `.floatingTabBarInset()`, sonst verschwindet der untere Teil unter der Leiste.
 - Profil ist kein Tab-Knopf mehr, sondern wird über den Avatar im Dashboard geöffnet.
@@ -106,4 +111,14 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
    Trends (13 vs. 52 Wochen), Monatsrückblick als Story (`RecapView`) zum Teilen, Konfetti, lokale Erinnerungen
    (`Reminders`), Training teilen. Alles wird aus den Trainings berechnet (`MotivationSnapshot`), nichts gespeichert
    außer „gesehene Abzeichen“ (UserDefaults). Die SwiftData-Modelle `Streak`/`Achievement` sind ungenutzt (bleiben fürs Schema).
-   Offen: Fortschrittsfotos, Export
+   Offen: Fortschrittsfotos
+9. ✅ (v0.8) Datensicherung + Wasser per Scanner + ruhigeres Design:
+   - Alle Daten liegen dauerhaft in SwiftData (Trainings/Sätze, Mahlzeiten, Wasser, Körpermaße, Profil, Pläne).
+   - `Support/Backup.swift`: JSON-Sicherung (`BackupFile`, Übungen per `key`), Export/Wiederherstellen in Profil › Datensicherung
+     (`fileExporter`/`fileImporter`, z. B. iCloud Drive). `AutoBackup`: beim Verlassen der App Tagesdatei in
+     Documents/Sicherungen (14 Tage), sichtbar in der Dateien-App (`UIFileSharingEnabled`). Vor einem Wiederherstellen
+     wird der aktuelle Stand extra gesichert.
+   - `DataStore.makeContainer`: Speicher, der nicht aufgeht (z. B. kaputte Migration), wird nach Documents/Defekt-… verschoben,
+     danach Angebot, die letzte automatische Sicherung zurückzuspielen. Neue Modell-Felder immer mit Standardwert anlegen!
+   - Scanner/Mengen-Ansicht: bei Getränken Auswahl „Essen / Wasser / Beides“ (`DrinkMode`, pro Produkt gemerkt in
+     `FoodItem.drinkModeRaw`). „Wasser“ legt einen `WaterEntry` an (Wasser-Ring), keine Kalorien.

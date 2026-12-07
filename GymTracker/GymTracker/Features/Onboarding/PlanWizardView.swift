@@ -142,7 +142,7 @@ struct PlanWizardView: View {
                     .foregroundStyle(Theme.textPrimary)
                 TextField("Dein Vorname", text: $name)
                     .textInputAutocapitalization(.words)
-                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .font(.system(.title3, design: .default, weight: .semibold))
                     .padding(.horizontal, Spacing.m)
                     .frame(height: Metrics.minTap)
                     .background(RoundedRectangle(cornerRadius: Radius.button, style: .continuous).fill(Theme.card))
@@ -202,7 +202,7 @@ struct PlanWizardView: View {
                         withAnimation(.snappy) { toggleWeekday(weekday) }
                     } label: {
                         Text(Weekday.shortName(weekday))
-                            .font(.system(.subheadline, design: .rounded, weight: .bold))
+                            .font(.system(.subheadline, design: .default, weight: .bold))
                             .foregroundStyle(selected ? Theme.onAccent : Theme.textPrimary)
                             .frame(maxWidth: .infinity, minHeight: Metrics.minTap)
                             .background(Circle().fill(selected ? Theme.accentFill : Theme.card))
@@ -332,7 +332,7 @@ struct PlanWizardView: View {
     private func title(_ text: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             Text(text)
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                .font(.system(size: 30, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(subtitle)
@@ -355,7 +355,7 @@ struct PlanWizardView: View {
                     .background(Circle().fill(selected ? Theme.accentFill : Theme.accent.opacity(0.12)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.system(.headline, design: .default, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                     Text(subtitle)
                         .font(.caption)
@@ -373,7 +373,6 @@ struct PlanWizardView: View {
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                     .strokeBorder(selected ? Theme.accentFill : Theme.stroke, lineWidth: selected ? 2 : 1)
             )
-            .shadow(color: selected ? Theme.accentFill.opacity(0.3) : .clear, radius: 10)
         }
         .buttonStyle(PressScaleStyle())
     }

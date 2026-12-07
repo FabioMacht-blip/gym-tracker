@@ -13,23 +13,33 @@ struct FoodAmountView: View {
     @Environment(\.modelContext) private var context
     @State private var amount: Double = 100
     @State private var mealType: MealType = .snack
+    @State private var drinkMode: DrinkMode = .food
     @State private var showsEditor = false
     @State private var didLoad = false
     @FocusState private var amountFocused: Bool
 
     private var macros: Macros { Macros(food: food, amount: amount) }
+    /// Auswahl „Essen / Wasser / Beides“ nur bei neuen Einträgen von Getränken.
+    private var showsDrinkMode: Bool { entry == nil && food.canCountAsWater }
+    private var countsFood: Bool { !showsDrinkMode || drinkMode.countsFood }
+    private var unit: String { showsDrinkMode && drinkMode.countsWater ? "ml" : food.unit }
 
     var body: some View {
         ScrollView {
             VStack(spacing: Spacing.l) {
                 header
+                if showsDrinkMode { drinkModeCard }
                 amountCard
-                macroCard
-                mealTypePicker
+                if countsFood {
+                    macroCard
+                    mealTypePicker
+                } else {
+                    waterInfoCard
+                }
                 Button {
                     save()
                 } label: {
-                    Label(entry == nil ? "Eintragen" : "Speichern", systemImage: "checkmark")
+                    Label(saveTitle, systemImage: countsFood ? "checkmark" : "drop.fill")
                 }
                 .buttonStyle(.primary)
                 .disabled(amount <= 0)
@@ -82,7 +92,7 @@ struct FoodAmountView: View {
                 Overline(text: food.brand)
             }
             Text(food.name)
-                .font(.system(size: 26, weight: .heavy, design: .rounded))
+                .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
             HStack {
                 Text("\(Fmt.number(food.kcalPer100g)) kcal pro 100 \(food.unit)")
@@ -109,7 +119,7 @@ struct FoodAmountView: View {
                         .font(.number(40, weight: .heavy))
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize()
-                    Text(food.unit)
+                    Text(unit)
                         .font(.number(20, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -121,11 +131,11 @@ struct FoodAmountView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.s) {
                     if let serving = food.servingGrams {
-                        quickChip("1 Portion (\(Fmt.number(serving)) \(food.unit))", value: serving)
+                        quickChip("1 Portion (\(Fmt.number(serving)) \(unit))", value: serving)
                         quickChip("2 Portionen", value: serving * 2)
                     }
                     ForEach(quickAmounts, id: \.self) { value in
-                        quickChip("\(Fmt.number(value)) \(food.unit)", value: value)
+                        quickChip("\(Fmt.number(value)) \(unit)", value: value)
                     }
                 }
             }
@@ -169,8 +179,68 @@ struct FoodAmountView: View {
         .pickerStyle(.segmented)
     }
 
-    private var step: Double { food.isLiquid ? 50 : 10 }
-    private var quickAmounts: [Double] { food.isLiquid ? [100, 250, 330, 500] : [50, 100, 150, 200, 250] }
+    private var isDrink: Bool { food.isLiquid || (showsDrinkMode && drinkMode.countsWater) }
+    private var step: Double { isDrink ? 50 : 10 }
+    private var quickAmounts: [Double] { isDrink ? [250, 330, 500, 750, 1000] : [50, 100, 150, 200, 250] }
+
+    private var saveTitle: String {
+        if entry != nil { return "Speichern" }
+        switch showsDrinkMode ? drinkMode : .food {
+        case .food: return "Eintragen"
+        case .water: return "Zum Wasser hinzufügen"
+        case .both: return "Eintragen + Wasser"
+        }
+    }
+
+    /// Essen, Wasser oder beides – wird pro Produkt gemerkt.
+    private var drinkModeCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            Text("Zählen als")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+            Picker("Zählen als", selection: $drinkMode) {
+                ForEach(DrinkMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text(drinkModeHint)
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .card()
+    }
+
+    private var drinkModeHint: String {
+        switch drinkMode {
+        case .food: "Kommt ins Ernährungs-Log (Kalorien und Makros), nicht in den Wasser-Ring."
+        case .water: "Kommt direkt in den Wasser-Ring, ohne Kalorien."
+        case .both: "Nährwerte ins Ernährungs-Log und die Menge zusätzlich in den Wasser-Ring."
+        }
+    }
+
+    private var waterInfoCard: some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: "drop.fill")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Theme.water)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Theme.water.opacity(0.15)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("+\(Fmt.number(amount)) ml Wasser")
+                    .font(.number(22, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .contentTransition(.numericText(value: amount))
+                    .animation(.snappy, value: amount)
+                Text("Zählt nur für dein Trinkziel")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+        }
+        .card()
+    }
 
     private func quickChip(_ title: String, value: Double) -> some View {
         Button(title) {
@@ -203,8 +273,9 @@ struct FoodAmountView: View {
             amount = entry.grams
             mealType = entry.mealType
         } else {
-            amount = food.servingGrams ?? 100
             mealType = initialMealType
+            drinkMode = food.suggestedDrinkMode
+            amount = food.servingGrams ?? (food.canCountAsWater && drinkMode.countsWater ? 500 : 100)
         }
     }
 
@@ -218,7 +289,14 @@ struct FoodAmountView: View {
             entry.grams = amount
             entry.mealTypeRaw = mealType.rawValue
         } else {
-            context.insert(MealEntry(date: entryDate, mealType: mealType, food: food, grams: amount))
+            let mode = showsDrinkMode ? drinkMode : .food
+            if showsDrinkMode { food.drinkModeRaw = mode.rawValue }
+            if mode.countsFood {
+                context.insert(MealEntry(date: entryDate, mealType: mealType, food: food, grams: amount))
+            }
+            if mode.countsWater {
+                context.insert(WaterEntry(date: entryDate, milliliters: Int(amount.rounded())))
+            }
         }
         try? context.save()
         Haptics.success()

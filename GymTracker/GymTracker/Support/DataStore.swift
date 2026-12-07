@@ -23,6 +23,10 @@ enum DataStore {
         WeeklyRecap.self
     ])
 
+    /// Gesetzt, wenn der Speicher beim Start nicht geöffnet werden konnte und beiseitegelegt wurde.
+    /// Die App bietet dann an, die letzte automatische Sicherung zurückzuspielen.
+    @MainActor static var recoveredFromFailure = false
+
     @MainActor
     static func makeContainer(inMemory: Bool) -> ModelContainer {
         let configuration = ModelConfiguration(
@@ -30,10 +34,39 @@ enum DataStore {
             isStoredInMemoryOnly: inMemory,
             cloudKitDatabase: .none
         )
+        if let container = try? ModelContainer(for: schema, configurations: [configuration]) {
+            return container
+        }
+        // Speicher lässt sich nicht öffnen (z. B. fehlgeschlagene Migration nach einem Update):
+        // Dateien nicht löschen, sondern in einen Ordner „Defekt-…“ verschieben und neu anfangen.
+        if !inMemory {
+            moveAside(configuration.url)
+            recoveredFromFailure = true
+            if let container = try? ModelContainer(for: schema, configurations: [configuration]) {
+                return container
+            }
+        }
+        // Letzter Ausweg: nur im Arbeitsspeicher, damit die App wenigstens startet.
+        let memory = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         do {
-            return try ModelContainer(for: schema, configurations: [configuration])
+            return try ModelContainer(for: schema, configurations: [memory])
         } catch {
             fatalError("Datenspeicher konnte nicht geöffnet werden: \(error)")
+        }
+    }
+
+    private static func moveAside(_ storeURL: URL) {
+        let manager = FileManager.default
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        let base = manager.urls(for: .documentDirectory, in: .userDomainMask).first ?? storeURL.deletingLastPathComponent()
+        let target = base.appendingPathComponent("Defekt-\(formatter.string(from: Date()))", isDirectory: true)
+        try? manager.createDirectory(at: target, withIntermediateDirectories: true)
+        for suffix in ["", "-shm", "-wal"] {
+            let source = URL(fileURLWithPath: storeURL.path + suffix)
+            guard manager.fileExists(atPath: source.path) else { continue }
+            try? manager.moveItem(at: source, to: target.appendingPathComponent(source.lastPathComponent))
         }
     }
 

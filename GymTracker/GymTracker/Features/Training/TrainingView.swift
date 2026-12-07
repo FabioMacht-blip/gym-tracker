@@ -74,7 +74,7 @@ struct TrainingView: View {
                     .background(Circle().fill(Theme.accentFill))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Training läuft")
-                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .font(.system(.headline, design: .default, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("\(session.planDayName) · \(session.completedSets.count) Sätze erledigt")
                         .font(.caption)
@@ -85,7 +85,7 @@ struct TrainingView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Theme.accent)
             }
-            .card(glow: Theme.accent)
+            .card()
         }
         .buttonStyle(PressScaleStyle())
     }
@@ -159,7 +159,7 @@ struct TrainingView: View {
             }
             .padding(.top, Spacing.xs)
         }
-        .card(glow: isToday ? Theme.accent : nil)
+        .card()
         .animation(.snappy, value: focus)
     }
 

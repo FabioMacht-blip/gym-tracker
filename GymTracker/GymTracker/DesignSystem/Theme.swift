@@ -31,30 +31,35 @@ extension Color {
 /// Zentrale Farbpalette. Farbe nur dort, wo sie etwas bedeutet.
 enum Theme {
     // Flächen
-    static let background = Color(light: 0xF2F3F6, dark: 0x0B0B0F)
-    static let card = Color(light: 0xFFFFFF, dark: 0x16161D)
-    static let cardRaised = Color(light: 0xF6F7F9, dark: 0x1F1F29)
-    static let stroke = Color(light: 0xE4E6EB, dark: 0x262633)
+    static let background = Color(light: 0xF2F2F7, dark: 0x000000)
+    static let card = Color(light: 0xFFFFFF, dark: 0x1C1C1E)
+    static let cardRaised = Color(light: 0xF2F2F7, dark: 0x2C2C2E)
+    static let stroke = Color(light: 0xE5E5EA, dark: 0x38383A)
 
     // Text
-    static let textPrimary = Color(light: 0x0B0B0F, dark: 0xF5F5F7)
-    static let textSecondary = Color(light: 0x6A6E7A, dark: 0x9B9BAB)
-    static let textTertiary = Color(light: 0xA3A7B2, dark: 0x5E5E6E)
+    static let textPrimary = Color(light: 0x000000, dark: 0xFFFFFF)
+    static let textSecondary = Color(light: 0x6C6C70, dark: 0x98989F)
+    static let textTertiary = Color(light: 0xAEAEB2, dark: 0x636366)
 
     // Akzente
-    /// Neon-Lime: Aktion, Fortschritt, aktive Muskeln. Für Text und Symbole.
-    static let accent = Color(light: 0x4F8A00, dark: 0xC6FF3D)
-    /// Lime für Flächen (Buttons, Muskeln) – auch im Hellmodus leuchtend.
-    static let accentFill = Color(light: 0xA8E61E, dark: 0xC6FF3D)
+    /// Grün (gedämpftes Lime, kein Neon): Fortschritt, erledigt, aktive Muskeln. Für Text und Symbole.
+    /// Sparsam einsetzen – Hauptaktionen sind schwarz/weiß (`primaryFill`).
+    static let accent = Color(light: 0x3E7A0E, dark: 0xB4E05A)
+    /// Grün für Flächen (Häkchen, Balken, Muskeln).
+    static let accentFill = Color(light: 0x8DC63F, dark: 0xB4E05A)
     /// Text auf Akzent-Flächen.
     static let onAccent = Color(hex: 0x0B0B0F)
+    /// Haupt-Buttons wie bei Nike/Apple: weiß im Dunkel-, schwarz im Hellmodus.
+    static let primaryFill = Color(light: 0x000000, dark: 0xFFFFFF)
+    /// Text auf `primaryFill`.
+    static let onPrimary = Color(light: 0xFFFFFF, dark: 0x000000)
     /// Warmes Orange: Streaks und Feuer.
     static let streak = Color(light: 0xF26A1B, dark: 0xFF8A3D)
 
     // Körperfigur
-    static let bodyBase = Color(light: 0xDADDE4, dark: 0x22222B)
-    static let muscleIdle = Color(light: 0xC4C8D1, dark: 0x343441)
-    static let bodySeam = Color(light: 0xF2F3F6, dark: 0x0B0B0F)
+    static let bodyBase = Color(light: 0xDCDCE1, dark: 0x2C2C2E)
+    static let muscleIdle = Color(light: 0xC7C7CC, dark: 0x3A3A3C)
+    static let bodySeam = Color(light: 0xF2F2F7, dark: 0x1C1C1E)
 
     // Makros – überall identisch
     static let protein = Color(light: 0x3D6BFF, dark: 0x5B82FF)
@@ -98,8 +103,8 @@ enum Spacing {
 }
 
 enum Radius {
-    static let card: CGFloat = 22
-    static let button: CGFloat = 18
+    static let card: CGFloat = 20
+    static let button: CGFloat = 16
     static let small: CGFloat = 12
 }
 
@@ -116,9 +121,10 @@ extension Font {
         .system(size: size, weight: weight, design: .rounded).monospacedDigit()
     }
 
-    static let screenTitle = Font.system(.largeTitle, design: .rounded, weight: .bold)
-    static let cardTitle = Font.system(.title3, design: .rounded, weight: .bold)
-    static let sectionTitle = Font.system(.headline, design: .rounded, weight: .semibold)
+    // Texte in SF Pro (wie Apple/Nike), nur Zahlen gerundet.
+    static let screenTitle = Font.system(.largeTitle, design: .default, weight: .heavy)
+    static let cardTitle = Font.system(.title3, design: .default, weight: .bold)
+    static let sectionTitle = Font.system(.title3, design: .default, weight: .bold)
     static let label = Font.system(.subheadline, design: .default, weight: .medium)
-    static let overline = Font.system(.caption2, design: .rounded, weight: .bold)
+    static let overline = Font.system(.caption, design: .default, weight: .semibold)
 }

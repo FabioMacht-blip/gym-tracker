@@ -1,42 +1,40 @@
 import SwiftUI
 
-/// Großer Haupt-Button in Akzentfarbe mit Glow und Druck-Animation.
+/// Großer Haupt-Button wie bei Nike/Apple: weiß auf Schwarz (Hellmodus umgekehrt), ohne Leuchten.
 struct PrimaryButtonStyle: ButtonStyle {
-    var tint: Color = Theme.accentFill
+    var fill: Color = Theme.primaryFill
+    var foreground: Color = Theme.onPrimary
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, design: .rounded, weight: .bold))
-            .foregroundStyle(Theme.onAccent)
+            .font(.system(.headline, design: .default, weight: .bold))
+            .foregroundStyle(foreground)
             .frame(maxWidth: .infinity, minHeight: Metrics.minTap)
             .background(
-                RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
-                    .fill(tint)
+                Capsule(style: .continuous)
+                    .fill(fill)
             )
-            .shadow(color: tint.opacity(configuration.isPressed ? 0.15 : 0.4), radius: configuration.isPressed ? 6 : 16, y: 4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
-/// Zweitrangiger Button: Kartenfläche mit farbiger Schrift.
+/// Zweitrangiger Button: graue Fläche mit normaler Schrift (wie „Bearbeiten“ bei Apple).
 struct SecondaryButtonStyle: ButtonStyle {
-    var tint: Color = Theme.accent
+    var tint: Color = Theme.textPrimary
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, design: .rounded, weight: .semibold))
+            .font(.system(.headline, design: .default, weight: .semibold))
             .foregroundStyle(tint)
             .frame(maxWidth: .infinity, minHeight: Metrics.minTap)
             .background(
-                RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
-                    .fill(tint.opacity(0.12))
+                Capsule(style: .continuous)
+                    .fill(Theme.cardRaised)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
-                    .strokeBorder(tint.opacity(0.25), lineWidth: 1)
-            )
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
@@ -47,7 +45,7 @@ struct ChipButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, design: .rounded, weight: .bold))
+            .font(.system(.subheadline, design: .default, weight: .semibold))
             .foregroundStyle(tint)
             .padding(.horizontal, Spacing.m)
             .frame(minHeight: 40)

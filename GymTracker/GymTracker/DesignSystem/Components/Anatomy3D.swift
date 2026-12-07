@@ -142,7 +142,7 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
     private var lastReportedSide: BodySide = .front
 
     private static let defaultDistance: Float = 3.9
-    private static let lime = UIColor(red: 0.776, green: 1, blue: 0.239, alpha: 1)
+    private static let lime = UIColor(red: 0.706, green: 0.878, blue: 0.353, alpha: 1)
 
     override init() {
         super.init()
@@ -179,8 +179,8 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
 
         let rim = SCNLight()
         rim.type = .directional
-        rim.intensity = 650
-        rim.color = Self.lime.withAlphaComponent(1)
+        rim.intensity = 380
+        rim.color = UIColor(white: 1, alpha: 1)
         let rimNode = SCNNode()
         rimNode.light = rim
         rimNode.eulerAngles = SCNVector3(-0.3, .pi, 0)
@@ -266,8 +266,8 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
             // Wenig trainiert = nur leicht getönt, viel trainiert = volles Lime.
             let mix = level > 0 ? 0.12 + 0.88 * level : 0
             let diffuse = Self.blend(muscleBase, Self.lime, mix)
-            let glow = isSelected ? 0.75 : (level > 0.3 ? 0.45 * level : 0)
-            let emission = glow > 0 ? Self.lime.withAlphaComponent(1).scaled(glow) : UIColor.black
+            // Kein Leuchten mehr: nur die ausgewählte Region hebt sich leicht ab.
+            let emission = isSelected ? Self.lime.withAlphaComponent(1).scaled(0.25) : UIColor.black
             let material = node.geometry?.firstMaterial ?? SCNMaterial()
             Self.configure(material, diffuse: isSelected ? Self.lime : diffuse, emission: emission, shininess: 0.3)
             node.geometry?.firstMaterial = material
@@ -301,7 +301,7 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
         material.isDoubleSided = false
     }
 
-    /// Haut als leuchtende Kontur (Fresnel): sichtbar nur am Rand der Silhouette.
+    /// Haut als feine, neutrale Kontur (Fresnel): sichtbar nur am Rand der Silhouette.
     private static func skinMaterial(isDark: Bool) -> SCNMaterial {
         let material = SCNMaterial()
         material.lightingModel = .constant
@@ -309,12 +309,12 @@ final class AnatomySceneCoordinator: NSObject, UIGestureRecognizerDelegate {
         material.blendMode = .add
         material.writesToDepthBuffer = false
         material.isDoubleSided = false
-        let strength = isDark ? "0.55" : "0.25"
+        let strength = isDark ? "0.22" : "0.10"
         material.shaderModifiers = [
             .fragment: """
             float rim = 1.0 - saturate(dot(normalize(_surface.normal), normalize(_surface.view)));
             float glow = pow(rim, 3.0) * \(strength);
-            _output.color = float4(float3(0.776, 1.0, 0.239) * glow, glow);
+            _output.color = float4(float3(1.0, 1.0, 1.0) * glow, glow);
             """
         ]
         return material

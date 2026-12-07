@@ -82,7 +82,7 @@ struct BodyExplorerView: View {
         return HStack(spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(muscle.title)
-                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .font(.system(.title3, design: .default, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                 Text("\(Fmt.number(weekly, digits: weekly == weekly.rounded() ? 0 : 1)) Sätze in 7 Tagen · \(Fmt.number(total)) gesamt")
                     .font(.subheadline)
@@ -98,7 +98,7 @@ struct BodyExplorerView: View {
                     .foregroundStyle(Theme.textTertiary)
             }
         }
-        .card(glow: Theme.accent)
+        .card()
     }
 }
 

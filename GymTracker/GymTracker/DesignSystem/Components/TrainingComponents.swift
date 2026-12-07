@@ -16,9 +16,8 @@ struct MuscleGroupCircle: View {
                 .overlay(
                     Circle().strokeBorder(isSelected ? Theme.accentFill : Theme.stroke, lineWidth: isSelected ? 2.5 : 1)
                 )
-                .shadow(color: isSelected ? Theme.accentFill.opacity(0.45) : .clear, radius: 8)
             Text(group.title)
-                .font(.system(.caption, design: .rounded, weight: .semibold))
+                .font(.system(.caption, design: .default, weight: .semibold))
                 .foregroundStyle(isSelected ? Theme.accent : Theme.textSecondary)
                 .lineLimit(1)
         }
@@ -47,7 +46,7 @@ struct ExerciseRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .font(.system(.subheadline, design: .default, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 Text(detail)
@@ -133,7 +132,6 @@ struct MiniBars: View {
                             RoundedRectangle(cornerRadius: 5, style: .continuous)
                                 .fill(isLast ? tint : Theme.muscleIdle)
                                 .frame(height: max(4, geo.size.height * (appeared ? fraction : 0)))
-                                .shadow(color: isLast ? tint.opacity(0.5) : .clear, radius: 6)
                         }
                     }
                 }
@@ -172,7 +170,7 @@ struct AvatarView: View {
 
     var body: some View {
         Text(initial)
-            .font(.system(size: size * 0.42, weight: .heavy, design: .rounded))
+            .font(.system(size: size * 0.42, weight: .bold))
             .foregroundStyle(Theme.onAccent)
             .frame(width: size, height: size)
             .background(Circle().fill(Theme.accentFill))

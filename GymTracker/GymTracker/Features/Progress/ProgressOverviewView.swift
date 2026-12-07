@@ -176,7 +176,7 @@ struct ProgressOverviewView: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(muscle.title)
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .font(.system(.headline, design: .default, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                 Text("\(Fmt.number(weekly, digits: weekly == weekly.rounded() ? 0 : 1)) Sätze in 7 Tagen · \(Fmt.number(total)) gesamt")
                     .font(.caption)
@@ -248,7 +248,7 @@ struct ProgressOverviewView: View {
                                         .font(.system(size: 18, weight: .bold))
                                     Spacer()
                                     Text(month.formatted(.dateTime.month(.wide).locale(Fmt.locale)))
-                                        .font(.system(.headline, design: .rounded, weight: .heavy))
+                                        .font(.system(.headline, design: .default, weight: .heavy))
                                     Text(month.formatted(.dateTime.year().locale(Fmt.locale)))
                                         .font(.caption.weight(.semibold))
                                         .opacity(0.8)

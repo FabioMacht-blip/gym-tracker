@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ProfileView: View {
     @Query private var profiles: [UserProfile]
@@ -62,6 +63,8 @@ struct ProfileView: View {
                 } footer: {
                     Text("Nur lokal auf deinem iPhone – an deinen Trainingstagen aus dem Plan.")
                 }
+
+                BackupSection()
 
                 Section("Darstellung") {
                     Picker("Modus", selection: $appearance) {
@@ -211,4 +214,120 @@ private struct ProfileForm: View {
     ProfileView()
         .modelContainer(DataStore.preview)
         .preferredColorScheme(.dark)
+}
+
+/// Datensicherung: Export nach iCloud Drive/Dateien, Wiederherstellen, Stand der automatischen Sicherung.
+private struct BackupSection: View {
+    @Environment(\.modelContext) private var context
+    @State private var exportDocument: BackupDocument?
+    @State private var showsExporter = false
+    @State private var showsImporter = false
+    @State private var pendingRestore: BackupFile?
+    @State private var message: String?
+    @State private var lastAuto = AutoBackup.lastDate
+
+    var body: some View {
+        Section {
+            Button {
+                export()
+            } label: {
+                Label("Sicherung exportieren", systemImage: "square.and.arrow.up")
+            }
+            .listRowBackground(Theme.card)
+
+            Button {
+                showsImporter = true
+            } label: {
+                Label("Sicherung wiederherstellen", systemImage: "arrow.counterclockwise")
+            }
+            .listRowBackground(Theme.card)
+
+            LabeledContent("Automatisch gesichert", value: lastAutoText)
+                .listRowBackground(Theme.card)
+        } header: {
+            Text("Datensicherung")
+        } footer: {
+            Text("Alle Trainings, Mahlzeiten, Wasser und Körpermaße werden auf dem iPhone gespeichert und bleiben beim Neu-Signieren erhalten. Beim Verlassen der App entsteht automatisch eine Tagessicherung (Dateien › Auf meinem iPhone › Gym Tracker › Sicherungen). Wird die App gelöscht, ist auch die weg – exportiere daher ab und zu nach iCloud Drive.")
+        }
+        .fileExporter(
+            isPresented: $showsExporter,
+            document: exportDocument,
+            contentType: .json,
+            defaultFilename: Backup.fileName(for: AppClock.now)
+        ) { result in
+            switch result {
+            case .success: message = "Sicherung gespeichert."
+            case .failure(let error): message = error.localizedDescription
+            }
+        }
+        .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.json]) { result in
+            load(result)
+        }
+        .confirmationDialog(
+            "Alle Daten ersetzen?",
+            isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Ersetzen", role: .destructive) { restore() }
+            Button("Abbrechen", role: .cancel) { pendingRestore = nil }
+        } message: {
+            if let file = pendingRestore {
+                Text("Sicherung vom \(file.createdAt.formatted(.dateTime.day().month().year().locale(Fmt.locale))): \(file.summary). Die aktuellen Daten werden dabei überschrieben.")
+            }
+        }
+        .alert(
+            "Datensicherung",
+            isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(message ?? "")
+        }
+    }
+
+    private var lastAutoText: String {
+        guard let lastAuto else { return DemoData.isEnabled ? "im Demo-Modus aus" : "noch nicht" }
+        return lastAuto.formatted(.dateTime.day().month().hour().minute().locale(Fmt.locale))
+    }
+
+    private func export() {
+        do {
+            let file = try Backup.make(from: context)
+            exportDocument = BackupDocument(data: try Backup.encode(file))
+            showsExporter = true
+        } catch {
+            message = "Export fehlgeschlagen: \(error.localizedDescription)"
+        }
+    }
+
+    private func load(_ result: Result<URL, Error>) {
+        switch result {
+        case .failure(let error):
+            message = error.localizedDescription
+        case .success(let url):
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                pendingRestore = try Backup.decode(data)
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    private func restore() {
+        guard let file = pendingRestore else { return }
+        pendingRestore = nil
+        do {
+            // Vorher den aktuellen Stand sichern, falls die falsche Datei gewählt wurde.
+            AutoBackup.run(context: context, fileName: AutoBackup.safetyFileName())
+            try Backup.restore(file, into: context)
+            Haptics.success()
+            message = "Wiederhergestellt: \(file.summary)."
+        } catch {
+            message = "Wiederherstellen fehlgeschlagen: \(error.localizedDescription)"
+        }
+        lastAuto = AutoBackup.lastDate
+    }
 }

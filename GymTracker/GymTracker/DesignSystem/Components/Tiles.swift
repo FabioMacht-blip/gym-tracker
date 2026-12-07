@@ -49,7 +49,7 @@ struct MuscleChip: View {
 
     var body: some View {
         Text(muscle.title)
-            .font(.system(.caption, design: .rounded, weight: .semibold))
+            .font(.system(.caption, design: .default, weight: .semibold))
             .foregroundStyle(isPrimary ? Theme.accent : Theme.textSecondary)
             .padding(.horizontal, Spacing.s + 2)
             .padding(.vertical, Spacing.xs + 1)

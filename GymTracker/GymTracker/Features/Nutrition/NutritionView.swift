@@ -111,7 +111,7 @@ struct NutritionView: View {
             Spacer()
             VStack(spacing: 0) {
                 Text(isToday ? "Heute" : Fmt.weekdayDayMonth(day))
-                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .font(.system(.headline, design: .default, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                 if !isToday {
                     Button("Zurück zu heute") {

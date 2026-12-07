@@ -27,7 +27,6 @@ struct ProgressRing: View {
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .shadow(color: color.opacity(shown > 0.02 ? 0.45 : 0), radius: lineWidth * 0.45)
 
             if shown > 1 {
                 Circle()
@@ -124,7 +123,6 @@ struct ProgressBar: View {
                     .fill(color)
                     .frame(width: max(height, geo.size.width * min(shown, 1)))
                     .opacity(shown > 0 ? 1 : 0)
-                    .shadow(color: color.opacity(0.4), radius: 4)
             }
         }
         .frame(height: height)

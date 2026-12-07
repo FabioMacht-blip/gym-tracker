@@ -56,7 +56,6 @@ struct ShowcaseView: View {
             RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
                 .fill(color)
                 .frame(height: 44)
-                .shadow(color: color.opacity(0.4), radius: 6)
             Text(name)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Theme.textSecondary)

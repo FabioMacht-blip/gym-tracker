@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Standard-Karte: abgerundet, leicht abgehoben, optional mit Glow für aktive Elemente.
+/// Standard-Karte im Apple-Stil: flache Fläche, keine Umrandung, kein Leuchten.
 struct CardModifier: ViewModifier {
     var padding: CGFloat = Spacing.l
-    var glow: Color?
 
     func body(content: Content) -> some View {
         content
@@ -13,17 +12,12 @@ struct CardModifier: ViewModifier {
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                     .fill(Theme.card)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(glow.map { $0.opacity(0.55) } ?? Theme.stroke, lineWidth: glow == nil ? 1 : 1.5)
-            )
-            .shadow(color: (glow ?? .clear).opacity(0.28), radius: 20, y: 6)
     }
 }
 
 extension View {
-    func card(padding: CGFloat = Spacing.l, glow: Color? = nil) -> some View {
-        modifier(CardModifier(padding: padding, glow: glow))
+    func card(padding: CGFloat = Spacing.l) -> some View {
+        modifier(CardModifier(padding: padding))
     }
 
     /// Hintergrund für ganze Bildschirme.
@@ -62,7 +56,7 @@ struct Overline: View {
     var body: some View {
         Text(text.uppercased())
             .font(.overline)
-            .tracking(1.2)
+            .tracking(0.6)
             .foregroundStyle(color)
     }
 }

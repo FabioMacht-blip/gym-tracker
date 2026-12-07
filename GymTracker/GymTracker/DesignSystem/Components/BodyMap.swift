@@ -193,7 +193,6 @@ struct BodyFigure: View {
                         endPoint: .bottom
                     )
                 )
-                .shadow(color: glow ? tint.opacity(0.7 * value) : .clear, radius: 2 + 6 * value)
             }
             path.stroke(Theme.bodySeam, lineWidth: lineWidth)
         }
