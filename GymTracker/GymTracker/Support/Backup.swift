@@ -27,6 +27,7 @@ struct BackupFile: Codable, Equatable {
     var muscleProgress: [MuscleProgressItem] = []
     var xpEvents: [XP] = []
     var seenBadges: [String] = []
+    var healthDays: [HealthDayItem]?
 
     struct Profile: Codable, Equatable {
         var name: String
@@ -61,6 +62,19 @@ struct BackupFile: Codable, Equatable {
         var systolic: Int?
         var diastolic: Int?
         var restingHeartRate: Int?
+        // Seit v1.3: "health" = aus Apple Health übernommen
+        var source: String?
+    }
+
+    /// Tageswerte aus Apple Health (seit v1.3, fehlen in älteren Sicherungen).
+    struct HealthDayItem: Codable, Equatable {
+        var day: Date
+        var steps: Int?
+        var activeKcal: Double?
+        var restingKcal: Double?
+        var restingHeartRate: Double?
+        var hrv: Double?
+        var sleepHours: Double?
     }
 
     struct ExerciseItem: Codable, Equatable {
@@ -262,7 +276,15 @@ enum Backup {
             BackupFile.Measurement(
                 date: m.date, weightKg: m.weightKg, bodyFatPercent: m.bodyFatPercent,
                 chestCm: m.chestCm, armCm: m.armCm, waistCm: m.waistCm, legCm: m.legCm,
-                systolic: m.systolic, diastolic: m.diastolic, restingHeartRate: m.restingHeartRate
+                systolic: m.systolic, diastolic: m.diastolic, restingHeartRate: m.restingHeartRate,
+                source: m.sourceRaw.isEmpty ? nil : m.sourceRaw
+            )
+        }
+
+        file.healthDays = try context.fetch(FetchDescriptor<HealthDay>(sortBy: [SortDescriptor(\.day)])).map { d in
+            BackupFile.HealthDayItem(
+                day: d.day, steps: d.steps, activeKcal: d.activeKcal, restingKcal: d.restingKcal,
+                restingHeartRate: d.restingHeartRate, hrv: d.hrv, sleepHours: d.sleepHours
             )
         }
 
@@ -396,6 +418,7 @@ enum Backup {
         for meal in try context.fetch(FetchDescriptor<MealEntry>()) { context.delete(meal) }
         for water in try context.fetch(FetchDescriptor<WaterEntry>()) { context.delete(water) }
         for measurement in try context.fetch(FetchDescriptor<BodyMeasurement>()) { context.delete(measurement) }
+        for day in try context.fetch(FetchDescriptor<HealthDay>()) { context.delete(day) }
         for progress in try context.fetch(FetchDescriptor<MuscleProgress>()) { context.delete(progress) }
         for event in try context.fetch(FetchDescriptor<XPEvent>()) { context.delete(event) }
         for profile in try context.fetch(FetchDescriptor<UserProfile>()) { context.delete(profile) }
@@ -470,7 +493,18 @@ enum Backup {
             measurement.systolic = item.systolic
             measurement.diastolic = item.diastolic
             measurement.restingHeartRate = item.restingHeartRate
+            measurement.sourceRaw = item.source ?? ""
             context.insert(measurement)
+        }
+        for item in file.healthDays ?? [] {
+            let day = HealthDay(day: item.day)
+            day.steps = item.steps
+            day.activeKcal = item.activeKcal
+            day.restingKcal = item.restingKcal
+            day.restingHeartRate = item.restingHeartRate
+            day.hrv = item.hrv
+            day.sleepHours = item.sleepHours
+            context.insert(day)
         }
 
         // 5. Pläne

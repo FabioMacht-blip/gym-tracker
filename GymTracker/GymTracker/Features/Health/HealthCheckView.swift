@@ -10,6 +10,7 @@ struct HealthCheckView: View {
     @Query(sort: \MealEntry.date, order: .reverse) private var meals: [MealEntry]
     @Query(sort: \WaterEntry.date, order: .reverse) private var water: [WaterEntry]
     @Query(sort: \WorkoutSession.startDate, order: .reverse) private var sessions: [WorkoutSession]
+    @Query(sort: \HealthDay.day, order: .reverse) private var healthDays: [HealthDay]
 
     @State private var showsMeasurement = false
     @State private var showsGoalEditor = false
@@ -17,7 +18,7 @@ struct HealthCheckView: View {
 
     private var input: HealthCheckInput {
         HealthCheckInput.make(profile: profiles.first, measurements: measurements, meals: meals, water: water,
-                              sessions: sessions, now: AppClock.now)
+                              sessions: sessions, healthDays: Array(healthDays.prefix(14)), now: AppClock.now)
     }
 
     var body: some View {
@@ -209,13 +210,23 @@ struct HealthCheckView: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button {
-                Haptics.tap()
-                showsMeasurement = true
-            } label: {
-                Label("Werte eintragen", systemImage: "plus")
+            HStack(spacing: Spacing.s) {
+                Button {
+                    Haptics.tap()
+                    showsMeasurement = true
+                } label: {
+                    Label("Werte eintragen", systemImage: "plus")
+                }
+                .buttonStyle(.secondary)
+                if healthDays.isEmpty {
+                    NavigationLink {
+                        HealthDataView()
+                    } label: {
+                        Label("Health verbinden", systemImage: "heart.text.square")
+                    }
+                    .buttonStyle(SecondaryButtonStyle(tint: Theme.textSecondary))
+                }
             }
-            .buttonStyle(.secondary)
         }
         .card()
     }

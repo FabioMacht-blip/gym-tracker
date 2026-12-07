@@ -39,12 +39,13 @@ enum RatingStatus: Int, Comparable, CaseIterable {
 }
 
 enum HealthCategory: String, CaseIterable, Identifiable {
-    case body, heart, nutrition, training
+    case body, heart, everyday, nutrition, training
     var id: String { rawValue }
     var title: String {
         switch self {
         case .body: "Körper"
         case .heart: "Herz & Kreislauf"
+        case .everyday: "Schlaf & Alltag (Apple Health)"
         case .nutrition: "Ernährung (letzte 14 Tage)"
         case .training: "Training"
         }
@@ -53,6 +54,7 @@ enum HealthCategory: String, CaseIterable, Identifiable {
         switch self {
         case .body: "figure.arms.open"
         case .heart: "heart.fill"
+        case .everyday: "bed.double.fill"
         case .nutrition: "fork.knife"
         case .training: "dumbbell.fill"
         }
@@ -98,6 +100,10 @@ struct HealthCheckInput: Equatable {
     /// Übungen ohne Fortschritt (`PlateauDetector`), nil ohne genug Trainings.
     var stalledExercises: Int?
     var decliningExercises: Int = 0
+    /// Aus Apple Health (Kurzbefehl): Ø Schlaf (h) und Ø Schritte der letzten 7 Tage.
+    var sleepHours: Double?
+    var stepsPerDay: Double?
+    var hasHealthData = false
 }
 
 struct HealthReport {
@@ -142,6 +148,9 @@ enum HealthCheck {
         if let trend = weightTrendRating(input) { ratings.append(trend) }
         if let pressure = bloodPressureRating(input) { ratings.append(pressure) } else { missing.append("Blutdruck") }
         if let pulse = restingPulseRating(input) { ratings.append(pulse) } else { missing.append("Ruhepuls") }
+        if let sleep = sleepRating(input) { ratings.append(sleep) }
+        if let steps = stepsRating(input) { ratings.append(steps) }
+        if !input.hasHealthData { missing.append("Apple Health verbinden (Schlaf, Schritte)") }
         let nutrition = nutritionRatings(input)
         ratings.append(contentsOf: nutrition)
         if nutrition.isEmpty { missing.append("Essen an mind. 3 Tagen eintragen") }
@@ -379,6 +388,53 @@ enum HealthCheck {
                             status: status, verdict: verdict, advice: advice, reference: "Normal: 60–80, sportlich: unter 60")
     }
 
+    // MARK: Schlaf & Alltag
+
+    /// Empfehlung für Erwachsene: 7–9 Stunden (National Sleep Foundation, AASM).
+    static func sleepRating(_ input: HealthCheckInput) -> HealthRating? {
+        guard let hours = input.sleepHours, hours > 0 else { return nil }
+        let status: RatingStatus
+        let verdict: String
+        let advice: String
+        switch hours {
+        case ..<6:
+            status = .attention; verdict = "Zu wenig Schlaf"
+            advice = "Unter 6 Stunden leiden Erholung, Muskelaufbau und Hunger-Hormone. Feste Schlafenszeit, Handy weg, kühles Zimmer."
+        case ..<7:
+            status = .ok; verdict = "Etwas knapp"
+            advice = "30–60 Minuten mehr Schlaf bringen spürbar bessere Erholung zwischen den Trainings."
+        case ...9:
+            status = .good; verdict = "Ausreichend"
+            advice = "Genau richtig für Erholung und Muskelaufbau."
+        default:
+            status = .ok; verdict = "Sehr viel Schlaf"
+            advice = "Dauerhaft über 9 Stunden kann auf schlechten Schlaf oder Krankheit hinweisen – im Blick behalten."
+        }
+        return HealthRating(id: "sleep", category: .everyday, title: "Schlaf", value: "\(Fmt.number(hours, digits: 1)) h",
+                            status: status, verdict: verdict, advice: advice, reference: "Empfohlen: 7–9 h pro Nacht (Ø 7 Tage)")
+    }
+
+    /// Mehr Schritte senken das Sterberisiko deutlich bis ca. 8.000–10.000 pro Tag (Paluch et al., Lancet 2022).
+    static func stepsRating(_ input: HealthCheckInput) -> HealthRating? {
+        guard let steps = input.stepsPerDay, steps > 0 else { return nil }
+        let status: RatingStatus
+        let verdict: String
+        let advice: String
+        switch steps {
+        case ..<5000:
+            status = .attention; verdict = "Wenig Bewegung im Alltag"
+            advice = "Täglich 2 kurze Spaziergänge (je 15 min) bringen ca. 3.000 Schritte mehr – gut für Herz und Fettabbau."
+        case ..<8000:
+            status = .ok; verdict = "Mittel"
+            advice = "Noch etwas mehr Alltagsbewegung lohnt sich: Treppe statt Aufzug, ein Spaziergang nach dem Essen."
+        default:
+            status = .good; verdict = "Aktiver Alltag"
+            advice = "Sehr gut – das unterstützt Herz, Erholung und den Kalorienverbrauch."
+        }
+        return HealthRating(id: "steps", category: .everyday, title: "Schritte", value: "\(Fmt.number(steps)) / Tag",
+                            status: status, verdict: verdict, advice: advice, reference: "Ziel: 8.000–10.000 pro Tag (Ø 7 Tage)")
+    }
+
     // MARK: Ernährung
 
     static func nutritionRatings(_ input: HealthCheckInput) -> [HealthRating] {
@@ -485,7 +541,7 @@ extension HealthCheck {
 extension HealthCheckInput {
     @MainActor
     static func make(profile: UserProfile?, measurements: [BodyMeasurement], meals: [MealEntry], water: [WaterEntry],
-                     sessions: [WorkoutSession], now: Date, calendar: Calendar = .gym) -> HealthCheckInput {
+                     sessions: [WorkoutSession], healthDays: [HealthDay] = [], now: Date, calendar: Calendar = .gym) -> HealthCheckInput {
         var input = HealthCheckInput()
         let sorted = measurements.sorted { $0.date > $1.date }
         func latest<T>(_ value: (BodyMeasurement) -> T?) -> T? { sorted.compactMap(value).first }
@@ -508,6 +564,13 @@ extension HealthCheckInput {
             input.diastolic = pressure.diastolic
         }
         input.restingHeartRate = latest { $0.restingHeartRate }
+
+        // Apple Health (Kurzbefehl): aktueller als einzelne Messungen.
+        let health = HealthSummary.make(healthDays, now: now, calendar: calendar)
+        input.hasHealthData = health.daysWithData > 0
+        input.sleepHours = health.sleepAverage
+        input.stepsPerDay = health.stepsAverage
+        if let pulse = health.restingHeartRateAverage { input.restingHeartRate = Int(pulse.rounded()) }
 
         let weights: [(date: Date, value: Double)] = sorted.reversed().compactMap { m in
             guard let kg = m.weightKg else { return nil }

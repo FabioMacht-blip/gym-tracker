@@ -10,7 +10,7 @@ struct GymTrackerApp: App {
     @State private var showsRecovery = false
 
     init() {
-        container = DataStore.makeContainer(inMemory: DemoData.isEnabled)
+        container = DataStore.shared
         if DemoData.isEnabled {
             DemoData.seed(into: container.mainContext)
         } else {

@@ -64,6 +64,10 @@ final class BodyMeasurement {
     var systolic: Int?
     var diastolic: Int?
     var restingHeartRate: Int?
+    /// Herkunft: leer = selbst eingetragen, "health" = per Kurzbefehl aus Apple Health (seit v1.3).
+    var sourceRaw: String = ""
+
+    var isFromHealth: Bool { sourceRaw == "health" }
 
     init(date: Date = .now, weightKg: Double? = nil) {
         self.date = date

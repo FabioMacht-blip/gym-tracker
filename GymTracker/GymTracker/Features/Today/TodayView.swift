@@ -17,6 +17,7 @@ struct TodayView: View {
     @Query(sort: \WaterEntry.date, order: .reverse) private var water: [WaterEntry]
     @Query private var xpEvents: [XPEvent]
     @Query(sort: \BodyMeasurement.date, order: .reverse) private var measurements: [BodyMeasurement]
+    @Query(sort: \HealthDay.day, order: .reverse) private var healthDays: [HealthDay]
     @State private var route: TodayRoute?
     @State private var showsAddFood = false
     @State private var celebrating: [Badge] = []
@@ -90,6 +91,7 @@ struct TodayView: View {
                     ChallengeCard(challenge: snapshot.challenge, daysLeft: daysLeftInMonth)
                     monthCard(model)
                     ringsCard(model)
+                    healthCard
                     activityCard
                     checkCard
                     if let next = BadgeEngine.closest(snapshot.badges) {
@@ -129,9 +131,70 @@ struct TodayView: View {
                 switch route {
                 case .history: ActivityHistoryView()
                 case .check: HealthCheckView()
+                case .health: HealthDataView()
                 }
             }
         }
+    }
+
+    // MARK: Apple Health
+
+    private var healthCard: some View {
+        let summary = HealthSummary.make(Array(healthDays.prefix(14)), now: AppClock.now)
+        return Button {
+            Haptics.tap()
+            route = .health
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                HStack {
+                    Label("Apple Health", systemImage: "heart.text.square.fill")
+                        .font(.sectionTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                if let latest = summary.latest {
+                    HStack(spacing: 0) {
+                        healthStat(latest.steps.map { Fmt.number(Double($0)) }, "Schritte", Theme.accent)
+                        healthStat(latest.sleepHours.map(HealthDataView.hours), "Schlaf", Theme.accent2)
+                        healthStat(latest.restingHeartRate.map { Fmt.number($0) }, "Ruhepuls", Theme.calories)
+                        healthStat(latest.hrv.map { Fmt.number($0) }, "HRV ms", Theme.protein)
+                    }
+                    if !Calendar.gym.isDate(latest.day, inSameDayAs: AppClock.now) {
+                        Text("Stand: \(Fmt.dayMonth(latest.day)) – läuft dein Kurzbefehl?")
+                            .font(.caption)
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                } else {
+                    Text("Schritte, Schlaf, Ruhepuls und HRV automatisch übernehmen – per Kurzbefehl, einmal einrichten.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Label("Jetzt verbinden", systemImage: "link")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Theme.accent)
+                }
+            }
+            .card()
+        }
+        .buttonStyle(PressScaleStyle())
+    }
+
+    private func healthStat(_ value: String?, _ title: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value ?? "–")
+                .font(.number(18, weight: .bold))
+                .foregroundStyle(value == nil ? Theme.textTertiary : color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Verlauf & Check
@@ -186,7 +249,7 @@ struct TodayView: View {
 
     private var checkCard: some View {
         let input = HealthCheckInput.make(profile: profiles.first, measurements: measurements, meals: meals, water: water,
-                                          sessions: sessions, now: AppClock.now)
+                                          sessions: sessions, healthDays: Array(healthDays.prefix(14)), now: AppClock.now)
         let report = HealthCheck.evaluate(input)
         let hint = report.topHints.first
         let goalsOutdated: Bool = {
@@ -427,6 +490,8 @@ struct TodayView: View {
             route = .history
         case "check":
             route = .check
+        case "health":
+            route = .health
         case "rueckblick":
             if let previous = Calendar.gym.date(byAdding: .month, value: -1, to: AppClock.now) {
                 recap = RecapEngine.recap(for: previous, input: snapshot.input)
@@ -445,6 +510,6 @@ struct TodayView: View {
 }
 
 enum TodayRoute: Hashable, Identifiable {
-    case history, check
+    case history, check, health
     var id: Self { self }
 }

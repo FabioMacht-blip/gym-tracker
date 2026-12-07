@@ -47,6 +47,11 @@ struct ProfileView: View {
                         Label("Dein Gesundheits-Check", systemImage: "heart.text.square.fill")
                     }
                     NavigationLink {
+                        HealthDataView()
+                    } label: {
+                        Label("Apple Health verbinden", systemImage: "heart.circle.fill")
+                    }
+                    NavigationLink {
                         ActivityHistoryView()
                     } label: {
                         Label("Verlauf (30 Tage) & zurücksetzen", systemImage: "clock.arrow.circlepath")

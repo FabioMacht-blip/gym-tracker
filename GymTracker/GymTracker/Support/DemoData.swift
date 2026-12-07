@@ -223,6 +223,25 @@ enum DemoData {
             context.insert(measurement)
         }
 
+        // Apple Health (per Kurzbefehl): 21 Tage Schritte, Schlaf, Ruhepuls, HRV, Kalorien
+        let steps = [9840, 7210, 11_420, 6380, 8920, 12_650, 5480, 10_230, 8760, 7940]
+        let sleep = [7.4, 6.6, 7.9, 7.1, 8.2, 6.2, 7.6, 7.3, 8.0, 6.9]
+        for offset in 0..<21 {
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: calendar.startOfDay(for: now)) else { continue }
+            let entry = HealthDay(day: day)
+            // Heute erst bis zum Vormittag gelaufen.
+            entry.steps = offset == 0 ? 3_120 : steps[offset % steps.count]
+            entry.activeKcal = offset == 0 ? 140 : Double(steps[offset % steps.count]) * 0.052
+            entry.restingKcal = offset == 0 ? 760 : 1_810
+            entry.sleepHours = sleep[offset % sleep.count]
+            entry.restingHeartRate = Double(56 + offset % 4)
+            entry.hrv = Double(62 - offset % 5 * 3)
+            entry.updatedAt = day.addingTimeInterval(offset == 0 ? 7.5 * 3600 : 21.5 * 3600)
+            context.insert(entry)
+        }
+        UserDefaults.standard.set(calendar.startOfDay(for: now).addingTimeInterval(7.5 * 3600), forKey: HealthImport.lastImportKey)
+        UserDefaults.standard.set("Übertragen: Schritte, Aktive kcal, Ruheenergie, Ruhepuls, HRV, Schlaf.", forKey: HealthImport.lastMessageKey)
+
         // Motivation
         let weekStreak = Streak(type: .week)
         weekStreak.current = 6

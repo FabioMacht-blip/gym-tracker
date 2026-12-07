@@ -97,7 +97,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -110,7 +110,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
    (`PlanGenerator`), Plan-Editor, Live-Training (`Features/Workout`), Pausentimer mit Mitteilung, Zusammenfassung
    mit Rekorden/XP, Verlauf; doppelte Progression (`Progression`). Laufendes Training liegt als `WorkoutSession`
    mit `endDate == nil` im Speicher und lässt sich fortsetzen (`WorkoutCoordinator`).
-5. Health-Brücke per Kurzbefehl (Schritte, Puls, Schlaf, Ruhepuls, HRV, Gewicht; HF/kcal ans Training hängen)
+5. ✅ (v1.3) Health-Brücke per Kurzbefehl – siehe Punkt 14; offen: HF/kcal der Watch-Trainings ans Training hängen
 6. ~~Watch-App~~ entfällt (siehe oben)
 7. ✅ (v0.4) Ernährung: Zielrechner (Mifflin-St Jeor), Mahlzeiten-Log, ~50 Grundnahrungsmittel, Favoriten,
    Barcode-Scanner, eigene Lebensmittel; Körpermaße erfassen
@@ -170,3 +170,14 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
       Texterkennung → `NutritionLabelParser` (pro 100 g/ml, Portion), sonst `VNClassifyImageRequest` → `FoodPhotoMatcher`
       (Grundnahrungsmittel + ~40 Gerichte mit Portion), sonst Rückfrage „Was ist das?“ mit Suche/Anlegen. Alles auf dem Gerät.
       Einstieg: Essen hinzufügen › „Foto“, „+“ › „Essen fotografieren“. `SampleLabel` zeichnet ein Etikett für Screenshot/Test.
+14. ✅ (v1.3) Health-Brücke per Kurzbefehl (statt HealthKit):
+    - Modell `HealthDay` (ein Eintrag pro Tag: Schritte, aktive/Ruhe-kcal, Ruhepuls, HRV, Schlaf h). Gewicht/KFA/Blutdruck werden
+      `BodyMeasurement` mit `sourceRaw = "health"` (eine pro Tag, keine Dopplung zu gleicher eigener Messung).
+    - Empfang: App-Intent `SendHealthDataIntent` („Gesundheitsdaten an Gym Tracker senden“, `Support/HealthIntents.swift`, läuft ohne
+      die App zu öffnen, Speicher über `DataStore.shared`) und Link `gymtracker://health?schritte=…&schlaf=…` (`onOpenURL` in `RootView`).
+    - `Support/HealthImport.swift` (getestet in `HealthImportTests`): Listen → Summe/Durchschnitt, Plausibilitätsgrenzen,
+      Schlaf-Einheit erkannt (> 1440 = Sekunden, > 24 = Minuten, sonst Stunden; > 16 h verworfen), Zahlen mit Komma/Tausenderpunkt.
+      `HealthSummary` = Ø 7 Tage (Schritte ohne heute).
+    - Ansicht `HealthDataView` („Apple Health“: Status, Werte, 14-Tage-Diagramme, Schritt-für-Schritt-Anleitung für Kurzbefehl +
+      Automation). Erreichbar: Heute › Karte „Apple Health“, Profil, Check. Gesundheits-Check: neue Kategorie „Schlaf & Alltag“
+      (Schlaf 7–9 h, Schritte ≥ 8.000), Ruhepuls aus Health. Sicherung enthält `healthDays` (optional).

@@ -59,5 +59,7 @@ WAIT=16 shot 26-check          -initialTab check -appearance dark
 WAIT=18 shot 27-koerperverlauf  -initialTab koerperverlauf -appearance dark
 WAIT=18 shot 28-foto           -initialTab foto -appearance dark
 WAIT=18 shot 29-koerperverlauf-unten -initialTab koerperverlauf -appearance dark -scrollToBottom YES
+WAIT=16 shot 30-health        -initialTab health -appearance dark
+WAIT=16 shot 31-health-unten  -initialTab health -appearance dark -scrollToBottom YES
 
 xcrun simctl shutdown "$UDID" || true

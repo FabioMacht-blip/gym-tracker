@@ -53,6 +53,7 @@ struct RootView: View {
     @State private var pendingRoute: QuickRoute?
     @State private var pendingStart = false
     @State private var route: QuickRoute?
+    @State private var healthMessage: String?
     private let showcaseOnly: Bool
 
     init() {
@@ -148,6 +149,18 @@ struct RootView: View {
             .environment(coordinator)
             .environment(undo)
             .task { handleLaunch() }
+            .onOpenURL { url in
+                // Health-Brücke per Link: gymtracker://health?schritte=…
+                guard let payload = HealthImport.payload(from: url) else { return }
+                let result = HealthImport.receive(payload, context: context, now: AppClock.now)
+                Haptics.success()
+                healthMessage = result.message
+            }
+            .alert("Apple Health", isPresented: Binding(get: { healthMessage != nil }, set: { if !$0 { healthMessage = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(healthMessage ?? "")
+            }
         }
     }
 

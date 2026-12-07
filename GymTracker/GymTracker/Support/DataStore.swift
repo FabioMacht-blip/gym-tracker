@@ -20,12 +20,16 @@ enum DataStore {
         Streak.self,
         XPEvent.self,
         Achievement.self,
-        WeeklyRecap.self
+        WeeklyRecap.self,
+        HealthDay.self
     ])
 
     /// Gesetzt, wenn der Speicher beim Start nicht geöffnet werden konnte und beiseitegelegt wurde.
     /// Die App bietet dann an, die letzte automatische Sicherung zurückzuspielen.
     @MainActor static var recoveredFromFailure = false
+
+    /// Der eine Speicher der App – auch für Kurzbefehl-Aktionen, die ohne sichtbare App laufen.
+    @MainActor static let shared: ModelContainer = makeContainer(inMemory: DemoData.isEnabled)
 
     @MainActor
     static func makeContainer(inMemory: Bool) -> ModelContainer {
