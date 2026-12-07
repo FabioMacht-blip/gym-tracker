@@ -81,7 +81,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen` (schnell = „+“-Blatt offen, essen = Lebensmittelsuche),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -90,7 +90,10 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 2. ✅ Design-System + Showcase (wartet auf Freigabe)
 3. Körperkarte (17 Regionen, Live/Session/Woche/Gesamt, Detailseite) – teilweise: Figur, Woche/Gesamt-Heatmap,
    Muskel-Tippen, Vernachlässigt-Hinweis; offen: Detailseite, Erholungsstatus, Live/Session
-4. Training: Übungsbibliothek (~80), Plan-Editor, Live-Training, Pausentimer, Zusammenfassung, Verlauf, Standardplan
+4. ✅ (v0.5) Training: Übungsbibliothek (~97, `Support/ExerciseLibrary.swift`), Einrichtung + Plan-Generator
+   (`PlanGenerator`), Plan-Editor, Live-Training (`Features/Workout`), Pausentimer mit Mitteilung, Zusammenfassung
+   mit Rekorden/XP, Verlauf; doppelte Progression (`Progression`). Laufendes Training liegt als `WorkoutSession`
+   mit `endDate == nil` im Speicher und lässt sich fortsetzen (`WorkoutCoordinator`).
 5. Health-Brücke per Kurzbefehl (Schritte, Puls, Schlaf, Ruhepuls, HRV, Gewicht; HF/kcal ans Training hängen)
 6. ~~Watch-App~~ entfällt (siehe oben)
 7. ✅ (v0.4) Ernährung: Zielrechner (Mifflin-St Jeor), Mahlzeiten-Log, ~50 Grundnahrungsmittel, Favoriten,

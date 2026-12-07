@@ -32,8 +32,8 @@ struct QuickAddSheet: View {
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.s), GridItem(.flexible(), spacing: Spacing.s)], spacing: Spacing.s) {
                 tile("Training starten", icon: "figure.strengthtraining.traditional", tint: Theme.accent) {
-                    dismiss()
                     onStartWorkout()
+                    dismiss()
                 }
                 tile("Essen scannen", icon: "barcode.viewfinder", tint: Theme.carbs) {
                     onScanFood()

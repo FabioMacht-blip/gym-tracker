@@ -50,6 +50,7 @@ enum DataStore {
         }
         try? context.save()
         FoodCatalog.seedIfNeeded(context)
+        ExerciseLibrary.seed(context)
     }
 
     /// Container mit Beispieldaten für SwiftUI-Previews.

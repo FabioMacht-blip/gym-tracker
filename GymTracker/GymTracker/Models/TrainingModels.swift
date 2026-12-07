@@ -10,6 +10,8 @@ final class Exercise {
     var instructions: String = ""
     var isCompound: Bool = true
     var isCustom: Bool = false
+    /// Zeitübung (z. B. Unterarmstütz): „Wiederholungen“ sind Sekunden.
+    var isTimed: Bool = false
 
     @Relationship(deleteRule: .cascade, inverse: \ExerciseMuscle.exercise)
     var muscles: [ExerciseMuscle]? = []
@@ -136,7 +138,8 @@ final class PlannedExercise {
     }
 
     var repRangeText: String {
-        repMin == repMax ? "\(repMin)" : "\(repMin)–\(repMax)"
+        let range = repMin == repMax ? "\(repMin)" : "\(repMin)–\(repMax)"
+        return exercise?.isTimed == true ? "\(range) s" : range
     }
 }
 
@@ -187,6 +190,11 @@ final class SetEntry {
     var isDone: Bool = false
     var isPersonalRecord: Bool = false
     var completedAt: Date?
+    /// Reihenfolge der Übung im Training.
+    var exerciseOrder: Int = 0
+    var targetRepMin: Int = 8
+    var targetRepMax: Int = 12
+    var restSeconds: Int = 90
 
     init(exercise: Exercise?, setNumber: Int, weightKg: Double, reps: Int) {
         self.exercise = exercise
@@ -195,7 +203,13 @@ final class SetEntry {
         self.reps = reps
     }
 
-    var volume: Double { weightKg * Double(reps) }
+    var volume: Double { (exercise?.isTimed == true) ? 0 : weightKg * Double(reps) }
+
+    /// Geschätztes 1-Wiederholungs-Maximum (Epley), Grundlage für Rekorde.
+    var estimatedOneRepMax: Double {
+        guard reps > 0, weightKg > 0 else { return 0 }
+        return reps == 1 ? weightKg : weightKg * (1 + Double(reps) / 30)
+    }
 }
 
 /// Lebenslanger Fortschritt pro Muskelregion (Overall-Map).

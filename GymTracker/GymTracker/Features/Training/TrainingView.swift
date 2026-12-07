@@ -6,7 +6,13 @@ struct TrainingView: View {
     @Query(sort: \WorkoutSession.startDate, order: .reverse) private var sessions: [WorkoutSession]
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
 
+    @Environment(\.modelContext) private var context
+    @Environment(WorkoutCoordinator.self) private var coordinator
     @State private var focus: MuscleGroup?
+    @State private var showsWizard = false
+
+    private var runningSession: WorkoutSession? { sessions.first { $0.endDate == nil } }
+    private var finishedSessions: [WorkoutSession] { sessions.filter { $0.endDate != nil } }
 
     private var todayWeekday: Int { Calendar.gym.isoWeekday(of: AppClock.now) }
 
@@ -14,21 +20,34 @@ struct TrainingView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Spacing.l) {
+                    if let runningSession {
+                        runningBanner(runningSession)
+                    }
                     focusPicker
                     if let plan = activePlans.first {
                         planHeader(plan)
                         ForEach(plan.sortedDays) { day in
                             dayCard(day)
                         }
-                        libraryCard
-                        historyCard
                     } else {
                         EmptyStateView(
                             icon: "list.bullet.clipboard.fill",
                             title: "Noch kein Trainingsplan",
-                            message: "Hier entsteht dein Plan: Split wählen, Übungen festlegen, Sätze und Wiederholungen bestimmen. Kommt mit dem nächsten Update."
+                            message: "Beantworte ein paar Fragen – die App erstellt dir einen passenden Plan, den du jederzeit anpassen kannst.",
+                            actionTitle: "Plan erstellen",
+                            action: { showsWizard = true }
                         )
+                        .card()
                     }
+                    Button {
+                        Haptics.tap()
+                        coordinator.startEmpty(in: context)
+                    } label: {
+                        Label("Freies Training starten", systemImage: "bolt.fill")
+                    }
+                    .buttonStyle(.secondary)
+                    libraryCard
+                    historyCard
                 }
                 .padding(.horizontal, Spacing.screen)
                 .padding(.bottom, Spacing.l)
@@ -36,7 +55,39 @@ struct TrainingView: View {
             .screenBackground()
             .floatingTabBarInset()
             .navigationTitle("Training")
+            .fullScreenCover(isPresented: $showsWizard) {
+                PlanWizardView(mode: .newPlan) { showsWizard = false }
+            }
         }
+    }
+
+    private func runningBanner(_ session: WorkoutSession) -> some View {
+        Button {
+            Haptics.tap()
+            coordinator.resume(session)
+        } label: {
+            HStack(spacing: Spacing.m) {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Theme.accentFill))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Training läuft")
+                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("\(session.planDayName) · \(session.completedSets.count) Sätze erledigt")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                Text("Fortsetzen")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.accent)
+            }
+            .card(glow: Theme.accent)
+        }
+        .buttonStyle(PressScaleStyle())
     }
 
     private func planHeader(_ plan: WorkoutPlan) -> some View {
@@ -54,6 +105,18 @@ struct TrainingView: View {
                 .padding(.horizontal, Spacing.s + 2)
                 .padding(.vertical, Spacing.xs + 2)
                 .background(Capsule().fill(Theme.accent.opacity(0.14)))
+            Menu {
+                Button {
+                    showsWizard = true
+                } label: {
+                    Label("Plan neu erstellen", systemImage: "wand.and.stars")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 22))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 40, height: 40)
+            }
         }
         .padding(.horizontal, Spacing.xs)
     }
@@ -78,6 +141,23 @@ struct TrainingView: View {
                 ExerciseRow(planned: planned)
                     .opacity(matchesFocus(planned.exercise) ? 1 : 0.35)
             }
+            HStack(spacing: Spacing.s) {
+                NavigationLink {
+                    PlanDayEditorView(day: day)
+                } label: {
+                    Label("Bearbeiten", systemImage: "slider.horizontal.3")
+                }
+                .buttonStyle(SecondaryButtonStyle(tint: Theme.textSecondary))
+                Button {
+                    Haptics.success()
+                    coordinator.start(day: day, in: context)
+                } label: {
+                    Label("Starten", systemImage: "play.fill")
+                }
+                .buttonStyle(isToday ? AnyButtonStyle(PrimaryButtonStyle()) : AnyButtonStyle(SecondaryButtonStyle()))
+                .disabled(day.sortedExercises.isEmpty)
+            }
+            .padding(.top, Spacing.xs)
         }
         .card(glow: isToday ? Theme.accent : nil)
         .animation(.snappy, value: focus)
@@ -164,26 +244,42 @@ struct TrainingView: View {
     private var historyCard: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             SectionHeader(title: "Verlauf")
-            if sessions.isEmpty {
+            if finishedSessions.isEmpty {
                 Text("Noch keine Trainings. Dein erstes Training erscheint hier.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
             }
-            ForEach(sessions.prefix(5)) { session in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(session.planDayName)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                        Text(Fmt.weekdayDayMonth(session.startDate))
-                            .font(.caption)
+            ForEach(finishedSessions.prefix(8)) { session in
+                NavigationLink {
+                    SessionDetailView(session: session)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: Spacing.xs) {
+                                Text(session.planDayName)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                if session.completedSets.contains(where: \.isPersonalRecord) {
+                                    Image(systemName: "trophy.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.gold)
+                                }
+                            }
+                            Text(Fmt.weekdayDayMonth(session.startDate))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer()
+                        Text(Fmt.volume(session.volume))
+                            .font(.number(15, weight: .semibold))
                             .foregroundStyle(Theme.textSecondary)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Theme.textTertiary)
                     }
-                    Spacer()
-                    Text(Fmt.volume(session.volume))
-                        .font(.number(15, weight: .semibold))
-                        .foregroundStyle(Theme.textSecondary)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
         .card()
@@ -192,6 +288,7 @@ struct TrainingView: View {
 
 #Preview {
     TrainingView()
+        .environment(WorkoutCoordinator())
         .modelContainer(DataStore.preview)
         .preferredColorScheme(.dark)
 }

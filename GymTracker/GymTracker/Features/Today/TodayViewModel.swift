@@ -37,7 +37,7 @@ struct TodayViewModel {
     var todayPlanDay: PlanDay? { activePlan?.day(forWeekday: todayWeekday) }
 
     var hasTrainedToday: Bool {
-        sessions.contains { calendar.isDate($0.startDate, inSameDayAs: now) }
+        sessions.contains { $0.endDate != nil && calendar.isDate($0.startDate, inSameDayAs: now) }
     }
 
     // MARK: Ernährung heute
@@ -55,7 +55,7 @@ struct TodayViewModel {
     var weekDays: [WeekDay] {
         calendar.daysOfWeek(containing: now).map { date in
             let isToday = calendar.isDate(date, inSameDayAs: now)
-            let trained = sessions.contains { calendar.isDate($0.startDate, inSameDayAs: date) }
+            let trained = sessions.contains { $0.endDate != nil && calendar.isDate($0.startDate, inSameDayAs: date) }
             let planned = activePlan?.day(forWeekday: calendar.isoWeekday(of: date)) != nil
             let isPast = date < calendar.startOfDay(for: now)
             let state: DayState

@@ -34,6 +34,65 @@ enum FitnessGoal: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum Experience: String, CaseIterable, Identifiable, Codable {
+    case beginner, intermediate, advanced
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .beginner: "Anfänger"
+        case .intermediate: "Fortgeschritten"
+        case .advanced: "Erfahren"
+        }
+    }
+    var subtitle: String {
+        switch self {
+        case .beginner: "Weniger als 6 Monate regelmäßig trainiert"
+        case .intermediate: "6 Monate bis 2 Jahre"
+        case .advanced: "Mehr als 2 Jahre, kennt die Übungen gut"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .beginner: "leaf.fill"
+        case .intermediate: "flame.fill"
+        case .advanced: "bolt.fill"
+        }
+    }
+}
+
+enum TrainingSetup: String, CaseIterable, Identifiable, Codable {
+    case gym, dumbbells, bodyweight
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .gym: "Fitnessstudio"
+        case .dumbbells: "Zuhause mit Kurzhanteln"
+        case .bodyweight: "Nur Körpergewicht"
+        }
+    }
+    var subtitle: String {
+        switch self {
+        case .gym: "Langhantel, Kurzhanteln, Kabelzug, Maschinen"
+        case .dumbbells: "Kurzhanteln, Bank, evtl. Klimmzugstange"
+        case .bodyweight: "Ohne Geräte – überall möglich"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .gym: "dumbbell.fill"
+        case .dumbbells: "house.fill"
+        case .bodyweight: "figure.core.training"
+        }
+    }
+    var equipment: Set<Equipment> {
+        switch self {
+        case .gym: Set(Equipment.allCases)
+        case .dumbbells: [.dumbbell, .bodyweight, .band, .kettlebell]
+        case .bodyweight: [.bodyweight, .band]
+        }
+    }
+}
+
 enum ActivityLevel: String, CaseIterable, Identifiable, Codable {
     case sedentary, light, moderate, high, veryHigh
     var id: String { rawValue }
@@ -82,6 +141,17 @@ enum MealType: String, CaseIterable, Identifiable, Codable {
 enum Equipment: String, CaseIterable, Identifiable, Codable {
     case barbell, dumbbell, cable, machine, bodyweight, kettlebell, band, other
     var id: String { rawValue }
+
+    /// Übliche Gewichtssteigerung in kg (0 = über Wiederholungen steigern).
+    var increment: Double {
+        switch self {
+        case .barbell, .cable, .other: 2.5
+        case .dumbbell: 2
+        case .machine: 5
+        case .kettlebell: 4
+        case .bodyweight, .band: 0
+        }
+    }
     var title: String {
         switch self {
         case .barbell: "Langhantel"

@@ -68,3 +68,16 @@ extension ButtonStyle where Self == SecondaryButtonStyle {
 extension ButtonStyle where Self == ChipButtonStyle {
     static func chip(_ tint: Color = Theme.accent) -> ChipButtonStyle { ChipButtonStyle(tint: tint) }
 }
+
+/// Typgelöschter Button-Stil, um zwischen Stilen umzuschalten (z. B. „heute“ = primär).
+struct AnyButtonStyle: ButtonStyle {
+    private let makeBodyClosure: (Configuration) -> AnyView
+
+    init<S: ButtonStyle>(_ style: S) {
+        makeBodyClosure = { AnyView(style.makeBody(configuration: $0)) }
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        makeBodyClosure(configuration)
+    }
+}

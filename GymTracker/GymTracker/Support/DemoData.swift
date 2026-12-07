@@ -42,11 +42,15 @@ enum DemoData {
         profile.waterGoalMl = 3000
         profile.weeklyWorkoutGoal = 4
         profile.hasCompletedOnboarding = true
+        profile.trainingWeekdays = [1, 2, 4, 5]
+        profile.experience = .intermediate
         context.insert(profile)
 
         // Übungen
+        let library = ExerciseLibrary.seed(context)
         func exercise(_ key: String, _ name: String, _ equipment: Equipment, compound: Bool = true,
                       primary: [Muscle], secondary: [Muscle] = []) -> Exercise {
+            if let existing = library[key] { return existing }
             let item = Exercise(key: key, name: name, equipment: equipment, isCompound: compound)
             context.insert(item)
             item.muscles = primary.map { ExerciseMuscle(muscle: $0, role: .primary) }
@@ -113,12 +117,16 @@ enum DemoData {
             session.activeCalories = 320 + Double(index * 7 % 90)
             context.insert(session)
             var sets: [SetEntry] = []
-            for planned in entry.1.sortedExercises {
+            for (order, planned) in entry.1.sortedExercises.enumerated() {
                 let base = baseWeight(for: planned.exercise?.key ?? "") + Double(index) * 0.5
                 for number in 1...planned.targetSets {
                     let set = SetEntry(exercise: planned.exercise, setNumber: number, weightKg: base, reps: planned.repMax - (number - 1))
                     set.isDone = true
                     set.completedAt = start
+                    set.exerciseOrder = order
+                    set.targetRepMin = planned.repMin
+                    set.targetRepMax = planned.repMax
+                    set.restSeconds = planned.restSeconds
                     sets.append(set)
                 }
             }

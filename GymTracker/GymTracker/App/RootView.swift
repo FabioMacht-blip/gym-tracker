@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 enum AppTab: String, CaseIterable, Identifiable {
@@ -40,14 +41,22 @@ enum QuickRoute: String, Identifiable {
 /// Über das Launch-Argument `-initialTab <name>` (heute, training, …, showcase, schnell)
 /// lässt sich für Screenshots direkt ein Bildschirm öffnen.
 struct RootView: View {
+    @Environment(\.modelContext) private var context
+    @Query private var profiles: [UserProfile]
+    @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var activePlans: [WorkoutPlan]
+    @State private var coordinator = WorkoutCoordinator()
+    @State private var showsOnboarding = false
+    private let initialTab: String
     @State private var selection: AppTab
     @State private var showsQuickAdd: Bool
     @State private var pendingRoute: QuickRoute?
+    @State private var pendingStart = false
     @State private var route: QuickRoute?
     private let showcaseOnly: Bool
 
     init() {
         let initial = UserDefaults.standard.string(forKey: "initialTab") ?? ""
+        initialTab = initial
         _selection = State(initialValue: AppTab(rawValue: initial) ?? .today)
         _showsQuickAdd = State(initialValue: initial == "schnell")
         _route = State(initialValue: initial == "essen" ? .searchFood : nil)
@@ -60,7 +69,7 @@ struct RootView: View {
         } else {
             TabView(selection: $selection) {
                 TodayView(
-                    onStartWorkout: { selection = .training },
+                    onOpenTraining: { selection = .training },
                     onOpenProfile: { selection = .profile }
                 )
                 .tag(AppTab.today)
@@ -90,9 +99,13 @@ struct RootView: View {
             .sheet(isPresented: $showsQuickAdd, onDismiss: {
                 route = pendingRoute
                 pendingRoute = nil
+                if pendingStart {
+                    pendingStart = false
+                    startTodayOrOpenTraining()
+                }
             }) {
                 QuickAddSheet(
-                    onStartWorkout: { selection = .training },
+                    onStartWorkout: { pendingStart = true },
                     onScanFood: { pendingRoute = .scanFood },
                     onSearchFood: { pendingRoute = .searchFood },
                     onMeasurements: { pendingRoute = .measurements }
@@ -112,6 +125,51 @@ struct RootView: View {
                         MeasurementEditorView(lastWeight: nil)
                     }
                 }
+            }
+            .fullScreenCover(item: $coordinator.presented) { session in
+                LiveWorkoutView(session: session) { coordinator.presented = nil }
+                    .environment(coordinator)
+            }
+            .fullScreenCover(isPresented: $showsOnboarding) {
+                PlanWizardView(mode: .onboarding) { showsOnboarding = false }
+                    .interactiveDismissDisabled()
+            }
+            .environment(coordinator)
+            .task { handleLaunch() }
+        }
+    }
+
+    private var todayDay: PlanDay? {
+        activePlans.first?.day(forWeekday: Calendar.gym.isoWeekday(of: AppClock.now))
+    }
+
+    private func startTodayOrOpenTraining() {
+        if let day = todayDay {
+            coordinator.start(day: day, in: context)
+        } else if let running = WorkoutService.unfinishedSession(context) {
+            coordinator.resume(running)
+        } else {
+            selection = .training
+        }
+    }
+
+    /// Erststart → Einrichtung; Screenshot-Modi `live` und `einrichtung`.
+    private func handleLaunch() {
+        switch initialTab {
+        case "einrichtung":
+            showsOnboarding = true
+        case "live":
+            guard let day = todayDay else { return }
+            coordinator.start(day: day, in: context)
+            // Für das Vorschaubild die ersten Sätze als erledigt markieren.
+            let sets = (coordinator.presented?.sets ?? []).sorted { ($0.exerciseOrder, $0.setNumber) < ($1.exerciseOrder, $1.setNumber) }
+            for set in sets.prefix(4) {
+                if set.weightKg == 0 { set.weightKg = 60 }
+                set.isDone = true
+            }
+        default:
+            if !(profiles.first?.hasCompletedOnboarding ?? false) {
+                showsOnboarding = true
             }
         }
     }

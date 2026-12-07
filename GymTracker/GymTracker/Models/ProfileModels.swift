@@ -16,6 +16,11 @@ final class UserProfile {
     var waterGoalMl: Int = 3000
     var weeklyWorkoutGoal: Int = 4
     var hasCompletedOnboarding: Bool = false
+    var experienceRaw: String = Experience.beginner.rawValue
+    var trainingSetupRaw: String = TrainingSetup.gym.rawValue
+    var sessionMinutes: Int = 60
+    /// Trainingstage (ISO: 1 = Montag … 7 = Sonntag).
+    var trainingWeekdays: [Int] = []
     var createdAt: Date = Date()
 
     init() {}
@@ -28,6 +33,16 @@ final class UserProfile {
     var goal: FitnessGoal {
         get { FitnessGoal(rawValue: goalRaw) ?? .muscleGain }
         set { goalRaw = newValue.rawValue }
+    }
+
+    var experience: Experience {
+        get { Experience(rawValue: experienceRaw) ?? .beginner }
+        set { experienceRaw = newValue.rawValue }
+    }
+
+    var trainingSetup: TrainingSetup {
+        get { TrainingSetup(rawValue: trainingSetupRaw) ?? .gym }
+        set { trainingSetupRaw = newValue.rawValue }
     }
 
     var activity: ActivityLevel {

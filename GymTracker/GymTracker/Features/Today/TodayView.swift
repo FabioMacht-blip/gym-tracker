@@ -2,8 +2,11 @@ import SwiftData
 import SwiftUI
 
 struct TodayView: View {
-    var onStartWorkout: () -> Void = {}
+    var onOpenTraining: () -> Void = {}
     var onOpenProfile: () -> Void = {}
+
+    @Environment(WorkoutCoordinator.self) private var coordinator
+    @State private var showsWizard = false
 
     @Environment(\.modelContext) private var context
     @Query private var profiles: [UserProfile]
@@ -34,7 +37,11 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: Spacing.l) {
                     header(model)
-                    heroCard(model)
+                    if activePlans.isEmpty {
+                        noPlanCard
+                    } else {
+                        heroCard(model)
+                    }
                     monthCard(model)
                     ringsCard(model)
                     healthCard
@@ -49,6 +56,9 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
             .sheet(isPresented: $showsAddFood) { AddFoodView() }
+            .fullScreenCover(isPresented: $showsWizard) {
+                PlanWizardView(mode: .newPlan) { showsWizard = false }
+            }
         }
     }
 
@@ -131,9 +141,10 @@ struct TodayView: View {
 
                 Button {
                     Haptics.success()
-                    onStartWorkout()
+                    coordinator.start(day: day, in: context)
                 } label: {
-                    Label("Training starten", systemImage: "play.fill")
+                    Label(runningSession != nil ? "Training fortsetzen" : (model.hasTrainedToday ? "Nochmal trainieren" : "Training starten"),
+                          systemImage: "play.fill")
                 }
                 .buttonStyle(.primary)
             }
@@ -148,14 +159,40 @@ struct TodayView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
                 Button {
-                    onStartWorkout()
+                    if let running = runningSession {
+                        coordinator.resume(running)
+                    } else {
+                        onOpenTraining()
+                    }
                 } label: {
-                    Label("Trotzdem trainieren", systemImage: "dumbbell.fill")
+                    Label(runningSession != nil ? "Training fortsetzen" : "Trotzdem trainieren", systemImage: "dumbbell.fill")
                 }
                 .buttonStyle(.secondary)
             }
             .card(padding: Spacing.l + 2)
         }
+    }
+
+    private var runningSession: WorkoutSession? { sessions.first { $0.endDate == nil } }
+
+    private var noPlanCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Overline(text: "Los geht's", color: Theme.accent)
+            Text("Dein Trainingsplan")
+                .font(.system(size: 28, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.textPrimary)
+            Text("Beantworte ein paar Fragen – die App erstellt dir einen Plan, der zu deinem Ziel, deinen Tagen und deiner Ausrüstung passt.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+            Button {
+                Haptics.tap()
+                showsWizard = true
+            } label: {
+                Label("Plan erstellen", systemImage: "wand.and.stars")
+            }
+            .buttonStyle(.primary)
+        }
+        .card(padding: Spacing.l + 2, glow: Theme.accent)
     }
 
     // MARK: Monat
@@ -263,6 +300,7 @@ struct TodayView: View {
 
 #Preview {
     TodayView()
+        .environment(WorkoutCoordinator())
         .modelContainer(DataStore.preview)
         .preferredColorScheme(.dark)
 }
