@@ -124,7 +124,9 @@ enum DemoData {
             let recordDay = entry.weeksAgo == 3 && index % 4 == 0
             var sets: [SetEntry] = []
             for (order, planned) in entry.day.sortedExercises.enumerated() {
-                let progress = Double(26 - entry.weeksAgo) * 0.4
+                // Fortschritt mit Plateaus und schwächeren Tagen (nicht jede Woche ein Rekord).
+                let wave: [Double] = [0, -1.5, 0.5, -2, 1, -0.5]
+                let progress = Double(26 - entry.weeksAgo) * 0.4 + wave[(entry.weeksAgo + order) % wave.count]
                 let base = max(baseWeight(for: planned.exercise?.key ?? "") - 6 + progress, 0)
                 for number in 1...planned.targetSets {
                     let set = SetEntry(exercise: planned.exercise, setNumber: number, weightKg: base, reps: planned.repMax - (number - 1))

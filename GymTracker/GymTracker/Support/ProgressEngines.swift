@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 // MARK: - Trainings-Protokoll (unabhängig von SwiftData, testbar)
 
@@ -34,21 +35,34 @@ struct SessionLog: Equatable {
 }
 
 extension SessionLog {
-    init(_ session: WorkoutSession) {
+    /// Muskeln je Übung nur einmal auslesen (SwiftData-Beziehungen sind teuer bei tausenden Sätzen).
+    final class ExerciseCache {
+        private var info: [PersistentIdentifier: (primary: [Muscle], secondary: [Muscle])] = [:]
+
+        func muscles(of exercise: Exercise) -> (primary: [Muscle], secondary: [Muscle]) {
+            if let cached = info[exercise.persistentModelID] { return cached }
+            let value = (primary: exercise.primaryMuscles, secondary: exercise.secondaryMuscles)
+            info[exercise.persistentModelID] = value
+            return value
+        }
+    }
+
+    init(_ session: WorkoutSession, cache: ExerciseCache = ExerciseCache()) {
         let done = session.completedSets.sorted { ($0.exerciseOrder, $0.setNumber) < ($1.exerciseOrder, $1.setNumber) }
         self.init(
             date: session.startDate,
             name: session.planDayName,
             sets: done.compactMap { set in
                 guard let exercise = set.exercise else { return nil }
+                let muscles = cache.muscles(of: exercise)
                 return SetLog(
                     key: exercise.key,
                     name: exercise.name,
                     weightKg: set.weightKg,
                     reps: set.reps,
                     isTimed: exercise.isTimed,
-                    primary: exercise.primaryMuscles,
-                    secondary: exercise.secondaryMuscles
+                    primary: muscles.primary,
+                    secondary: muscles.secondary
                 )
             }
         )
@@ -56,10 +70,11 @@ extension SessionLog {
 
     /// Nur abgeschlossene Trainings bis `now`, älteste zuerst.
     static func logs(from sessions: [WorkoutSession], now: Date) -> [SessionLog] {
-        sessions
+        let cache = ExerciseCache()
+        return sessions
             .filter { $0.endDate != nil && $0.startDate <= now }
             .sorted { $0.startDate < $1.startDate }
-            .map { SessionLog($0) }
+            .map { SessionLog($0, cache: cache) }
     }
 }
 

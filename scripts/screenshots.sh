@@ -19,7 +19,7 @@ shot() {
   local name="$1"; shift
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" \
     -demoData -AppleLanguages "(de)" -AppleLocale de_DE "$@" >/dev/null
-  sleep "${WAIT:-8}"
+  sleep "${WAIT:-14}"
   xcrun simctl io "$UDID" screenshot "$OUT/${PREFIX}-${name}.png" >/dev/null
   echo "Screenshot: ${PREFIX}-${name}.png"
 }
@@ -45,12 +45,12 @@ shot 14-profil-unten    -initialTab profil -appearance dark -scrollToBottom YES
 WAIT=16 shot 15-live            -initialTab live -appearance dark
 WAIT=16 shot 16-einrichtung     -initialTab einrichtung -appearance dark
 WAIT=16 shot 17-koerper         -initialTab koerper -appearance dark
-WAIT=12 shot 18-abzeichen       -initialTab abzeichen -appearance dark
-WAIT=12 shot 19-galerie         -initialTab galerie -appearance dark
-WAIT=10 shot 20-rueckblick      -initialTab rueckblick -appearance dark
-WAIT=12 shot 21-uebung         -initialTab uebung -appearance dark
-WAIT=12 shot 22-rekorde        -initialTab rekorde -appearance dark
-WAIT=14 shot 23-muskel         -initialTab muskel -appearance dark
-WAIT=12 shot 24-ernaehrungsverlauf -initialTab ernaehrungsverlauf -appearance dark
+WAIT=16 shot 18-abzeichen       -initialTab abzeichen -appearance dark
+WAIT=16 shot 19-galerie         -initialTab galerie -appearance dark
+WAIT=16 shot 20-rueckblick      -initialTab rueckblick -appearance dark
+WAIT=16 shot 21-uebung         -initialTab uebung -appearance dark
+WAIT=16 shot 22-rekorde        -initialTab rekorde -appearance dark
+WAIT=18 shot 23-muskel         -initialTab muskel -appearance dark
+WAIT=16 shot 24-ernaehrungsverlauf -initialTab ernaehrungsverlauf -appearance dark
 
 xcrun simctl shutdown "$UDID" || true
