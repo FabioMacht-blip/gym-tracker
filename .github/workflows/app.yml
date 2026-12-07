@@ -8,6 +8,12 @@ on:
       - "scripts/**"
       - ".github/workflows/app.yml"
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS-Runner (bei Engpässen wechseln)"
+        default: macos-15-intel
+        type: choice
+        options: [macos-15-intel, macos-15, macos-14]
 
 permissions:
   contents: write
@@ -18,7 +24,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # macos-15 (arm64) hatte Kapazitätsengpässe – Intel-Runner als Standard, per Hand umschaltbar.
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 45
     defaults:
       run:
