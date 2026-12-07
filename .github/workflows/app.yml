@@ -26,7 +26,7 @@ jobs:
   build:
     # macos-15 (arm64) hatte Kapazitätsengpässe – Intel-Runner als Standard, per Hand umschaltbar.
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 80
+    timeout-minutes: 100
     defaults:
       run:
         working-directory: GymTracker
@@ -115,7 +115,7 @@ jobs:
 
       - name: Screenshots
         continue-on-error: true
-        timeout-minutes: 35
+        timeout-minutes: 50
         run: |
           APP=build-sim/Build/Products/Debug-iphonesimulator/GymTracker.app
           chmod +x ../scripts/screenshots.sh
@@ -130,12 +130,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls screenshots/*.png >/dev/null 2>&1 || { echo "Keine Screenshots"; exit 0; }
-          gh release delete screenshots --yes --cleanup-tag || true
-          gh release create screenshots screenshots/*.png \
-            --title "Screenshots (Build ${{ github.run_number }})" \
-            --notes "Automatische Simulator-Screenshots mit Demo-Daten." \
-            --target "${{ github.sha }}" \
-            --prerelease
+          for i in 1 2 3 4; do
+            gh release delete screenshots --yes --cleanup-tag || true
+            if gh release create screenshots screenshots/*.png \
+              --title "Screenshots (Build ${{ github.run_number }})" \
+              --notes "Automatische Simulator-Screenshots mit Demo-Daten." \
+              --target "${{ github.sha }}" \
+              --prerelease; then exit 0; fi
+            echo "Hochladen fehlgeschlagen, neuer Versuch in $((i * 20)) s"
+            sleep $((i * 20))
+          done
+          exit 1
 
       - name: Testergebnis prüfen
         if: steps.tests.outcome == 'failure'
