@@ -22,6 +22,8 @@ final class FoodItem {
     /// Wie das Produkt zuletzt gezählt wurde (`DrinkMode.rawValue`, leer = noch nie gewählt).
     /// Wird beim nächsten Scan wieder vorgeschlagen.
     var drinkModeRaw: String = ""
+    /// Vom Nutzer als Creatin markiert (zusätzlich zur Erkennung am Namen).
+    var creatineFlag: Bool = false
 
     init(name: String, kcal: Double, protein: Double, carbs: Double, fat: Double) {
         self.name = name
@@ -35,8 +37,16 @@ final class FoodItem {
 
     var displayName: String { brand.isEmpty ? name : "\(name) · \(brand)" }
 
+    /// Creatin-Produkt → zählt für die Tagesdosis statt als Mahlzeit bewertet zu werden.
+    var isCreatine: Bool { creatineFlag || Creatine.looksLikeCreatine("\(name) \(brand)") }
+
+    /// Nährwerte als reine Werte (für die Muskelaufbau-Bewertung).
+    var nutrients: NutrientProfile {
+        NutrientProfile(kcal: kcalPer100g, protein: proteinPer100g, carbs: carbsPer100g, fat: fatPer100g, isLiquid: isLiquid, name: name)
+    }
+
     /// Getränk oder nahezu kalorienfrei (Wasser, Tee, Light-Getränke) → kann als Wasser zählen.
-    var canCountAsWater: Bool { isLiquid || kcalPer100g <= 5 }
+    var canCountAsWater: Bool { !isCreatine && (isLiquid || kcalPer100g <= 5) }
 
     /// Vorschlag beim Eintragen: zuletzt gewählter Modus, sonst Wasser für kalorienfreie Getränke.
     var suggestedDrinkMode: DrinkMode {

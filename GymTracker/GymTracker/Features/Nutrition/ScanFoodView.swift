@@ -232,6 +232,15 @@ struct ScanFoodView: View {
                     item.servingGrams = product.servingGrams
                     phase = .scanning
                     found = item
+                } else if Creatine.looksLikeCreatine("\(product.name) \(product.brand)") {
+                    // Creatin hat meist keine Nährwerte in der Datenbank – braucht es auch nicht.
+                    let item = FoodItem(name: product.name, kcal: 0, protein: 0, carbs: 0, fat: 0)
+                    item.brand = product.brand
+                    item.barcode = product.barcode
+                    item.creatineFlag = true
+                    item.servingGrams = product.servingGrams.flatMap { $0 > 0 && $0 <= 20 ? $0 : nil } ?? Creatine.dose()
+                    phase = .scanning
+                    found = item
                 } else {
                     // Produkt bekannt, aber ohne Nährwerte → Name übernehmen, Werte selbst eintragen.
                     phase = .failed(code, "„\(product.name)“ hat keine Nährwerte in der Datenbank.")

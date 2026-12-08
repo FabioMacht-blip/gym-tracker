@@ -19,6 +19,7 @@ struct FoodEditorView: View {
     @State private var fat: Double?
     @State private var serving: Double?
     @State private var isLiquid = false
+    @State private var isCreatine = false
     @State private var didLoad = false
 
     private var isValid: Bool {
@@ -36,6 +37,8 @@ struct FoodEditorView: View {
                 TextField("Name (z. B. Spaghetti Bolognese)", text: $name)
                 TextField("Marke (optional)", text: $brand)
                 Toggle("Getränk (Werte pro 100 ml)", isOn: $isLiquid)
+                    .tint(Theme.accentFill)
+                Toggle("Creatin (zählt zur Tagesdosis)", isOn: creatineBinding)
                     .tint(Theme.accentFill)
             }
             .listRowBackground(Theme.card)
@@ -91,6 +94,14 @@ struct FoodEditorView: View {
         .onAppear(perform: load)
     }
 
+    /// Am Namen erkanntes Creatin ist immer an.
+    private var creatineBinding: Binding<Bool> {
+        Binding(
+            get: { isCreatine || Creatine.looksLikeCreatine("\(name) \(brand)") },
+            set: { isCreatine = $0 }
+        )
+    }
+
     private func numberRow(_ title: String, unit: String, value: Binding<Double?>, color: Color) -> some View {
         HStack {
             Circle().fill(color).frame(width: 8, height: 8)
@@ -119,6 +130,7 @@ struct FoodEditorView: View {
             fat = food.fatPer100g
             serving = food.servingGrams
             isLiquid = food.isLiquid
+            isCreatine = food.creatineFlag
         } else {
             name = prefillName
         }
@@ -134,6 +146,7 @@ struct FoodEditorView: View {
         target.fatPer100g = fat ?? 0
         target.servingGrams = (serving ?? 0) > 0 ? serving : nil
         target.isLiquid = isLiquid
+        target.creatineFlag = isCreatine
         if let prefillBarcode { target.barcode = prefillBarcode }
         // Nur speichern, wenn das Lebensmittel schon im Speicher liegt. Neue landen beim Eintragen dort.
         if target.modelContext != nil { try? context.save() }

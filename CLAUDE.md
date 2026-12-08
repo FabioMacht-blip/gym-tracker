@@ -97,7 +97,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health|bewertung|creatin` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite, bewertung = Mengen-Ansicht „Schoko-Müsli“ mit Muskelaufbau-Bewertung, Tipps und Drehrad, creatin = Heute bei der Creatin-Karte),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -181,3 +181,16 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
     - Ansicht `HealthDataView` („Apple Health“: Status, Werte, 14-Tage-Diagramme, Schritt-für-Schritt-Anleitung für Kurzbefehl +
       Automation). Erreichbar: Heute › Karte „Apple Health“, Profil, Check. Gesundheits-Check: neue Kategorie „Schlaf & Alltag“
       (Schlaf 7–9 h, Schritte ≥ 8.000), Ruhepuls aus Health. Sicherung enthält `healthDays` (optional).
+15. ✅ (v1.4) Muskelaufbau-Bewertung, Creatin, Drehrad (Wünsche des Nutzers):
+    - `Support/MuscleFoodRating.swift` (getestet in `MuscleFoodRatingTests`): Note Schwach/Okay/Gut/Sehr gut (0–100) pro Lebensmittel:
+      70 Punkte Protein (Dichte g/100 kcal, voll ab 10, und Menge pro 100 g, voll ab 15 g bzw. 6 g/100 ml bei Getränken; der kleinere Wert zählt),
+      30 Punkte Energiequelle (Fett-Anteil > 35 % zieht ab, Fett + Zucker/Stärke halbiert, Zucker/zuckrige Getränke = 0). Kalorienfreies wird nicht bewertet.
+      Karte „Muskelaufbau“ in `FoodAmountView` (nach Scan/Suche/Foto). Tipps nur auf Knopfdruck („Besser machen?“, nur bei Okay/Schwach):
+      eiweißreiche Ergänzung aus dem Katalog (süß: Skyr/Quark/Whey, herzhaft: Hähnchen/Thunfisch/Hüttenkäse/Eier; mit Note der ganzen Mahlzeit,
+      „Dazu“ trägt sie beim Speichern mit ein), halbe Menge, Tausch-Tipp. Nichts wird aufgedrängt.
+    - Creatin (`Support/Creatine.swift`, getestet in `CreatineTests`): Creatin-Produkte = Name enthält creatin/kreatin/creapure oder
+      `FoodItem.creatineFlag` (Schalter im Lebensmittel-Editor). Eingetragen als `MealEntry` (0 kcal, kein Wasser-Modus). Tagesdosis
+      `@AppStorage(Creatine.doseKey)` (Standard 5 g, 90 % reichen). Heute-Karte `CreatineCard`: Ring, Wochenpunkte, Serie, „Eingenommen“
+      (zuletzt benutztes Produkt oder „Creatin Monohydrat“), Menü Dosis/Dose scannen. Scan ohne Nährwerte → Creatin wird direkt übernommen.
+    - `RulerDial` (DesignSystem/Components): waagerechtes Drehrad mit Rastung + Haptik je 1 g/ml; in der Mengen-Ansicht über „Individuell“.
+    - Heute zeigt die Apple-Health-Karte nur noch, wenn Daten angekommen sind (Einrichtung weiter über Profil).

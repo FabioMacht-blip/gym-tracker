@@ -61,7 +61,7 @@ struct RootView: View {
         initialTab = initial
         _selection = State(initialValue: AppTab(rawValue: ["koerper", "galerie", "uebung", "rekorde", "muskel", "ernaehrungsverlauf", "koerperverlauf"].contains(initial) ? "fortschritt" : initial) ?? .today)
         _showsQuickAdd = State(initialValue: initial == "schnell")
-        _route = State(initialValue: initial == "essen" ? .searchFood : (initial == "foto" ? .photoFood : nil))
+        _route = State(initialValue: ["essen", "bewertung"].contains(initial) ? .searchFood : (initial == "foto" ? .photoFood : nil))
         showcaseOnly = initial == "showcase"
     }
 

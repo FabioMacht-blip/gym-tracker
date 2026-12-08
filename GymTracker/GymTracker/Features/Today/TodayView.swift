@@ -20,6 +20,8 @@ struct TodayView: View {
     @Query(sort: \HealthDay.day, order: .reverse) private var healthDays: [HealthDay]
     @State private var route: TodayRoute?
     @State private var showsAddFood = false
+    @State private var showsCreatineScanner = false
+    @AppStorage(Creatine.doseKey) private var creatineDose = Creatine.defaultDose
     @State private var celebrating: [Badge] = []
     @State private var recap: MonthRecap?
     @AppStorage(BadgeSeenStore.key) private var seenBadges = ""
@@ -68,6 +70,7 @@ struct TodayView: View {
         let unseen = unseenBadges(snapshot)
         NavigationStack {
             ScrollView {
+                ScrollViewReader { proxy in
                 VStack(spacing: Spacing.l) {
                     header(model)
                     if !unseen.isEmpty {
@@ -91,7 +94,10 @@ struct TodayView: View {
                     ChallengeCard(challenge: snapshot.challenge, daysLeft: daysLeftInMonth)
                     monthCard(model)
                     ringsCard(model)
-                    healthCard
+                    creatineCard
+                        .id("creatine")
+                    // Apple Health erst zeigen, wenn Daten kommen (Einrichten über Profil).
+                    if !healthDays.isEmpty { healthCard }
                     activityCard
                     checkCard
                     if let next = BadgeEngine.closest(snapshot.badges) {
@@ -105,12 +111,21 @@ struct TodayView: View {
                 }
                 .padding(.horizontal, Spacing.screen)
                 .padding(.bottom, Spacing.l)
+                .onAppear {
+                    // Screenshot `creatin`: zur Creatin-Karte scrollen.
+                    guard UserDefaults.standard.string(forKey: "initialTab") == "creatin" else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        proxy.scrollTo("creatine", anchor: .top)
+                    }
+                }
+                }
             }
             .screenBackground()
             .floatingTabBarInset()
             .toolbar(.hidden, for: .navigationBar)
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
             .sheet(isPresented: $showsAddFood) { AddFoodView() }
+            .sheet(isPresented: $showsCreatineScanner) { AddFoodView(startsWithScanner: true) }
             .fullScreenCover(isPresented: Binding(get: { !celebrating.isEmpty }, set: { if !$0 { markCelebrated() } })) {
                 BadgeCelebrationView(badges: celebrating)
             }
@@ -135,6 +150,51 @@ struct TodayView: View {
                 }
             }
         }
+    }
+
+    // MARK: Creatin
+
+    private var creatineMeals: [MealEntry] {
+        let since = Calendar.gym.date(byAdding: .day, value: -40, to: AppClock.now) ?? AppClock.now
+        return meals.filter { $0.date >= since && $0.food?.isCreatine == true }
+    }
+
+    private var creatineCard: some View {
+        let recent = creatineMeals
+        let status = CreatineTracker.status(intakes: recent.map { CreatineIntake(date: $0.date, grams: $0.grams) },
+                                            dose: creatineDose, now: AppClock.now)
+        return CreatineCard(
+            status: status,
+            dose: $creatineDose,
+            productName: recent.first?.food?.displayName,
+            onTake: { takeCreatine(status) },
+            onScan: { showsCreatineScanner = true }
+        )
+    }
+
+    /// Ein Tipp: Rest der Tagesdosis mit dem zuletzt benutzten Creatin-Produkt eintragen.
+    private func takeCreatine(_ status: CreatineStatus) {
+        let product = creatineMeals.first?.food ?? creatineProduct()
+        let grams = status.remaining > 0 ? status.remaining : status.dose
+        product.lastUsed = AppClock.now
+        let entry = MealEntry(date: AppClock.now, mealType: .suggested(for: AppClock.now), food: product, grams: grams)
+        context.insert(entry)
+        try? context.save()
+        Haptics.success()
+        undo?.recordMeal([entry], title: "Creatin", kcal: 0, in: context)
+    }
+
+    /// Gescanntes Creatin-Produkt oder ein allgemeines „Creatin Monohydrat“ (0 kcal).
+    private func creatineProduct() -> FoodItem {
+        let custom = (try? context.fetch(FetchDescriptor<FoodItem>(predicate: #Predicate { $0.isCustom }))) ?? []
+        if let scanned = custom.filter(\.isCreatine).max(by: { ($0.lastUsed ?? .distantPast) < ($1.lastUsed ?? .distantPast) }) {
+            return scanned
+        }
+        let item = FoodItem(name: Creatine.genericName, kcal: 0, protein: 0, carbs: 0, fat: 0)
+        item.creatineFlag = true
+        item.servingGrams = creatineDose
+        context.insert(item)
+        return item
     }
 
     // MARK: Apple Health

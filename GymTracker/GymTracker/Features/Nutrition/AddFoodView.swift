@@ -109,6 +109,13 @@ struct AddFoodView: View {
                 } else if startsWithPhoto, !didAutoOpenScanner {
                     didAutoOpenScanner = true
                     path.append(Route.photo)
+                } else if UserDefaults.standard.string(forKey: "initialTab") == "bewertung", !didAutoOpenScanner {
+                    // Screenshot: gescanntes Müsli mit Muskelaufbau-Bewertung, Tipps und Drehrad.
+                    didAutoOpenScanner = true
+                    let sample = FoodItem(name: "Schoko-Müsli", kcal: 430, protein: 8, carbs: 65, fat: 14)
+                    sample.brand = "Beispielmarke"
+                    sample.servingGrams = 60
+                    path.append(Route.amount(sample))
                 }
             }
         }

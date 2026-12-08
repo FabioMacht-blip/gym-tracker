@@ -158,6 +158,8 @@ struct BackupFile: Codable, Equatable {
         var servingGrams: Double?
         var isCustom: Bool
         var drinkMode: String
+        /// Zählt für die Creatin-Tagesdosis (seit v1.4, fehlt in älteren Sicherungen).
+        var isCreatine: Bool?
     }
 
     struct Meal: Codable, Equatable {
@@ -381,7 +383,8 @@ enum Backup {
                 isLiquid: food.isLiquid,
                 servingGrams: food.servingGrams,
                 isCustom: food.isCustom,
-                drinkMode: food.drinkModeRaw
+                drinkMode: food.drinkModeRaw,
+                isCreatine: food.creatineFlag ? true : nil
             ))
         }
         file.meals = meals.map { meal in
@@ -585,6 +588,7 @@ enum Backup {
             food.isFavorite = item.isFavorite
             food.lastUsed = item.lastUsed
             food.drinkModeRaw = item.drinkMode
+            food.creatineFlag = item.isCreatine ?? false
             foods[item.id] = food
         }
 

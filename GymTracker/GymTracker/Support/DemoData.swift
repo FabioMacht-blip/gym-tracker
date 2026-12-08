@@ -204,6 +204,18 @@ enum DemoData {
             context.insert(MealEntry(date: noon, mealType: .snack, food: protein, grams: 90))
             context.insert(WaterEntry(date: noon, milliliters: 3000))
         }
+        // Creatin: 12 Tage in Folge 5 g, heute noch offen
+        let creatine = FoodItem(name: "Creatin Monohydrat", kcal: 0, protein: 0, carbs: 0, fat: 0)
+        creatine.brand = "Beispielmarke"
+        creatine.creatineFlag = true
+        creatine.servingGrams = 5
+        creatine.lastUsed = calendar.date(byAdding: .day, value: -1, to: now)
+        context.insert(creatine)
+        for dayOffset in 1...12 {
+            guard let day = calendar.date(byAdding: .day, value: -dayOffset, to: today),
+                  let morning = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: day) else { continue }
+            context.insert(MealEntry(date: morning, mealType: .breakfast, food: creatine, grams: 5))
+        }
 
         // Körper: alle 3 Tage gewogen (26 Wochen, leichter Aufbau mit Tagesschwankungen), monatlich Umfänge
         let wiggle: [Double] = [0.0, 0.4, -0.3, 0.6, -0.5, 0.2, -0.1, 0.5, -0.4, 0.3]
