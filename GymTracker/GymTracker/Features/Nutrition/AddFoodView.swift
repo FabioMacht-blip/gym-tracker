@@ -158,6 +158,7 @@ struct AddFoodView: View {
                     dismiss()
                 } label: {
                     HStack(spacing: Spacing.m) {
+                        IllustrationTile(template.sortedItems.first?.food.map { FoodIllustration.illustration(for: $0) } ?? .cutlery, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(template.name)
                                 .font(.system(.body, design: .default, weight: .semibold))
@@ -274,6 +275,7 @@ struct FoodRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.m) {
+            IllustrationTile(FoodIllustration.illustration(for: food), size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(food.name)
                     .font(.system(.body, design: .default, weight: .semibold))

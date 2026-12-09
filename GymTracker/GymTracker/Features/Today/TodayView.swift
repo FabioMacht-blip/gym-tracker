@@ -264,9 +264,12 @@ struct TodayView: View {
         } label: {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 HStack {
-                    Label("Apple Health", systemImage: "heart.text.square.fill")
-                        .font(.sectionTitle)
-                        .foregroundStyle(Theme.textPrimary)
+                    HStack(spacing: Spacing.s) {
+                        IllustrationTile(.badgeHealth, size: 32)
+                        Text("Apple Health")
+                            .font(.sectionTitle)
+                            .foregroundStyle(Theme.textPrimary)
+                    }
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.bold))

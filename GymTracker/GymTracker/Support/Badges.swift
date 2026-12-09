@@ -15,6 +15,18 @@ struct Badge: Identifiable, Hashable {
             case .challenges: "Monats-Challenges"
             }
         }
+
+        /// Bild aus dem Icon-Set für die Abzeichen-Galerie.
+        var illustration: Illustration {
+            switch self {
+            case .milestones: .badgeKing
+            case .streaks: .badgeCalendar
+            case .strength: .badgeLifter
+            case .habits: .badgeTarget
+            case .nutrition: .badgeProtein
+            case .challenges: .badgeLevelUp
+            }
+        }
     }
 
     /// Metall der Medaille.

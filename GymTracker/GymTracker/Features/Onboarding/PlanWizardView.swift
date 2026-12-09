@@ -187,7 +187,7 @@ struct PlanWizardView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             title("Wo trainierst du?", "Die App wählt nur Übungen, die du dort auch machen kannst.")
             ForEach(TrainingSetup.allCases) { setup in
-                optionCard(setup.title, subtitle: setup.subtitle, icon: setup.icon, selected: input.setup == setup) {
+                optionCard(setup.title, subtitle: setup.subtitle, icon: setup.icon, illustration: setup.illustration, selected: input.setup == setup) {
                     input.setup = setup
                 }
             }
@@ -423,17 +423,21 @@ struct PlanWizardView: View {
         }
     }
 
-    private func optionCard(_ title: String, subtitle: String, icon: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func optionCard(_ title: String, subtitle: String, icon: String, illustration: Illustration? = nil, selected: Bool, action: @escaping () -> Void) -> some View {
         Button {
             Haptics.selection()
             withAnimation(.snappy) { action() }
         } label: {
             HStack(spacing: Spacing.m) {
-                Image(systemName: icon)
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(selected ? Theme.onAccent : Theme.accent)
-                    .frame(width: 48, height: 48)
-                    .background(Circle().fill(selected ? Theme.accentFill : Theme.accent.opacity(0.12)))
+                if let illustration {
+                    IllustrationTile(illustration, size: 52)
+                } else {
+                    Image(systemName: icon)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(selected ? Theme.onAccent : Theme.accent)
+                        .frame(width: 48, height: 48)
+                        .background(Circle().fill(selected ? Theme.accentFill : Theme.accent.opacity(0.12)))
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(.headline, design: .default, weight: .bold))

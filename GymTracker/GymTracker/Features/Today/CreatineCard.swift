@@ -11,9 +11,12 @@ struct CreatineCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             HStack(alignment: .center) {
-                Label("Creatin", systemImage: "pills.fill")
-                    .font(.sectionTitle)
-                    .foregroundStyle(Theme.textPrimary)
+                HStack(spacing: Spacing.s) {
+                    IllustrationTile(.creatine, size: 32)
+                    Text("Creatin")
+                        .font(.sectionTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                }
                 Spacer()
                 if status.streak >= 2 {
                     Label("\(status.streak) Tage", systemImage: "flame.fill")

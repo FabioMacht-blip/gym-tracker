@@ -48,7 +48,10 @@ struct AwardsView: View {
 
     private func section(_ category: Badge.Category, items: [Badge]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader(title: category.title)
+            HStack(spacing: Spacing.s) {
+                IllustrationTile(category.illustration, size: 36)
+                SectionHeader(title: category.title)
+            }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.m), count: 3), spacing: Spacing.l) {
                 ForEach(items) { badge in
                     Button {

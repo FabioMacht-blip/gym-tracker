@@ -84,6 +84,15 @@ enum TrainingSetup: String, CaseIterable, Identifiable, Codable {
         case .bodyweight: "figure.core.training"
         }
     }
+    /// Bild aus dem Icon-Set (Einrichtung).
+    var illustration: Illustration {
+        switch self {
+        case .gym: .barbell
+        case .dumbbells: .dumbbell
+        case .bodyweight: .pushUp
+        }
+    }
+
     var equipment: Set<Equipment> {
         switch self {
         case .gym: Set(Equipment.allCases)

@@ -34,6 +34,8 @@ enum Theme {
     static let background = Color(light: 0xF2F2F7, dark: 0x000000)
     static let card = Color(light: 0xFFFFFF, dark: 0x1A1A1E)
     static let cardRaised = Color(light: 0xF2F2F7, dark: 0x2A2A30)
+    /// Kachel hinter Illustrationen (immer dunkel, damit die Bilder in Hell und Dunkel gleich wirken).
+    static let illustrationTile = Color(light: 0x1C1C22, dark: 0x2A2A30)
     static let stroke = Color(light: 0xE5E5EA, dark: 0x34343A)
 
     /// Fläche für Zeilen/Chips innerhalb von Verlaufs-Karten.

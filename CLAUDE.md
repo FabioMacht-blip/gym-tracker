@@ -211,3 +211,8 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
       Live-Training: Scheiben-Zeile (Langhantel), aufklappbare Aufwärmsätze (nur Grundübungen, nicht gespeichert), Deload-Hinweis.
       Heute: `DeloadCard` (Vorschlag/aktiv), Training-Menü: Deload starten/beenden.
     - `Exercise.userNote`: Notiz je Übung (Live-Training …-Menü, Info-Blatt). Sicherung: `exerciseNotes`, `mealTemplates`, `Session.isDeload` (optional).
+18. ✅ (v1.7) Icon-Set des Nutzers (3 Bögen à 12 Illustrationen: Abzeichen, Ernährung, Training): freigestellt (Hintergrund-Verlauf
+    per Polynom geschätzt → Alpha) nach `Assets.xcassets/Illustrations/<badge|food|gym>_<name>`. `Illustration` + `IllustrationTile`
+    (`DesignSystem/Components/Illustration.swift`, immer auf dunkler Kachel `Theme.illustrationTile`, weil die Bilder für dunklen Grund gemacht sind).
+    `FoodIllustration` ordnet Lebensmittel per Name zu (getestet in `IllustrationTests`). Eingesetzt: Lebensmittel-Zeilen, Einträge, gespeicherte
+    Mahlzeiten, Wasser-/Creatin-/Health-Karte, Abzeichen-Kategorien (`Badge.Category.illustration`), Einrichtung „Wo trainierst du?“.

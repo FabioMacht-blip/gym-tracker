@@ -181,9 +181,12 @@ struct NutritionView: View {
     private func waterCard(goal: Int) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             HStack(alignment: .firstTextBaseline) {
-                Label("Wasser", systemImage: "drop.fill")
-                    .font(.sectionTitle)
-                    .foregroundStyle(Theme.water)
+                HStack(spacing: Spacing.s) {
+                    IllustrationTile(.water, size: 32)
+                    Text("Wasser")
+                        .font(.sectionTitle)
+                        .foregroundStyle(Theme.water)
+                }
                 Spacer()
                 Text("\(Fmt.liters(fromMilliliters: waterToday)) / \(Fmt.liters(fromMilliliters: goal)) l")
                     .font(.number(17, weight: .semibold))
@@ -376,7 +379,8 @@ struct NutritionView: View {
     }
 
     private func entryRow(_ entry: MealEntry) -> some View {
-        HStack(spacing: Spacing.s) {
+        HStack(spacing: Spacing.m) {
+            IllustrationTile(entry.food.map { FoodIllustration.illustration(for: $0) } ?? .cutlery, size: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.food?.name ?? "Lebensmittel")
                     .font(.subheadline.weight(.medium))
