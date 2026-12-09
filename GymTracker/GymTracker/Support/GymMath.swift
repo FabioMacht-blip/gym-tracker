@@ -147,7 +147,11 @@ enum Deload {
     /// Harte Wochen am Stück (≥ 2 Trainings), bis zur aktuellen Woche. Die laufende Woche zählt mit, wenn sie schon
     /// 2 Trainings hat, unterbricht die Serie aber nicht (sie ist ja noch nicht vorbei).
     static func hardWeekStreak(trainingDates: [Date], since: Date? = nil, now: Date, calendar: Calendar = .gym) -> Int {
-        let dates = trainingDates.filter { $0 <= now && (since.map { start in $0 > start } ?? true) }
+        let dates = trainingDates.filter { date in
+            guard date <= now else { return false }
+            guard let since else { return true }
+            return date > since
+        }
         guard !dates.isEmpty, var week = calendar.dateInterval(of: .weekOfYear, for: now) else { return 0 }
         func count(in interval: DateInterval) -> Int { dates.filter { interval.contains($0) && $0 < interval.end }.count }
         var streak = count(in: week) >= 2 ? 1 : 0
