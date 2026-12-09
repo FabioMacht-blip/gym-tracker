@@ -10,6 +10,7 @@ struct ExercisePickerView: View {
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @State private var query = ""
     @State private var group: MuscleGroup?
+    @State private var showsCustom = false
 
     private var filtered: [Exercise] {
         let needle = FoodSearch.normalize(query)
@@ -42,6 +43,19 @@ struct ExercisePickerView: View {
                     .listRowInsets(EdgeInsets())
                 }
 
+                Section {
+                    Button {
+                        Haptics.tap()
+                        showsCustom = true
+                    } label: {
+                        Label(query.trimmingCharacters(in: .whitespaces).isEmpty ? "Eigene Übung anlegen" : "„\(query)“ als eigene Übung anlegen",
+                              systemImage: "plus.circle.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .listRowBackground(Theme.card)
+                }
+
                 Section("\(filtered.count) Übungen") {
                     ForEach(filtered) { exercise in
                         Button {
@@ -70,6 +84,13 @@ struct ExercisePickerView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") { dismiss() }
+                }
+            }
+            .navigationDestination(isPresented: $showsCustom) {
+                CustomExerciseEditorView(prefillName: query.trimmingCharacters(in: .whitespaces)) { exercise in
+                    showsCustom = false
+                    onPick(exercise)
+                    dismiss()
                 }
             }
             .onAppear {

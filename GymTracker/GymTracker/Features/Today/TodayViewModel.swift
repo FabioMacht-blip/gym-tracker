@@ -34,7 +34,12 @@ struct TodayViewModel {
 
     var todayWeekday: Int { calendar.isoWeekday(of: now) }
 
-    var todayPlanDay: PlanDay? { activePlan?.day(forWeekday: todayWeekday) }
+    /// Heute dran: fester Wochentag oder – bei flexiblen Tagen – der nächste in der Reihe.
+    var todayPick: (day: PlanDay, isFlexible: Bool)? {
+        activePlan.flatMap { PlanSchedule.pick(plan: $0, sessions: sessions, now: now, calendar: calendar) }
+    }
+
+    var todayPlanDay: PlanDay? { todayPick?.day }
 
     var hasTrainedToday: Bool {
         sessions.contains { $0.endDate != nil && calendar.isDate($0.startDate, inSameDayAs: now) }

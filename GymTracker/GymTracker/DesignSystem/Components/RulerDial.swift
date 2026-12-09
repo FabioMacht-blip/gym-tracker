@@ -38,7 +38,7 @@ struct RulerDial: View {
             .overlay(alignment: .top) {
                 Capsule()
                     .fill(tint)
-                    .frame(width: 4, height: 40)
+                    .frame(width: 4, height: 31)
                     .allowsHitTesting(false)
             }
         }

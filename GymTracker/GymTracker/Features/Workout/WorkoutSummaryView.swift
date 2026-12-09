@@ -81,6 +81,10 @@ struct WorkoutSummaryView: View {
                     .buttonStyle(.secondary)
                 }
 
+                if session.planDayName == "Freies Training" {
+                    SaveAsPlanButton(session: session)
+                }
+
                 Button {
                     Haptics.tap()
                     BadgeSeenStore.markSeen(newBadges.map(\.id))

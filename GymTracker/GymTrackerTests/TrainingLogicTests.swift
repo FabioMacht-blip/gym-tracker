@@ -7,7 +7,16 @@ final class TrainingLogicTests: XCTestCase {
     func testLibraryKeysAreUniqueAndLarge() {
         let keys = ExerciseLibrary.all.map(\.key)
         XCTAssertEqual(Set(keys).count, keys.count)
-        XCTAssertGreaterThanOrEqual(keys.count, 80)
+        XCTAssertGreaterThanOrEqual(keys.count, 180)
+    }
+
+    func testExtendedExercisesStayOutOfGenerator() {
+        let extended = Set(ExerciseLibrary.extended.map(\.key))
+        for pattern in MovementPattern.allCases {
+            let keys = ExerciseLibrary.candidates(for: pattern, equipment: Set(Equipment.allCases)).map(\.key)
+            XCTAssertTrue(extended.isDisjoint(with: keys), "\(pattern)")
+        }
+        for key in extended { XCTAssertNotNil(ExerciseLibrary.byKey[key], key) }
     }
 
     func testEveryMuscleHasExercises() {

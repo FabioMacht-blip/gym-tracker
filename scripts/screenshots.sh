@@ -64,5 +64,7 @@ WAIT=16 shot 31-health-unten  -initialTab health -appearance dark -scrollToBotto
 WAIT=16 shot 32-bewertung      -initialTab bewertung -appearance dark
 WAIT=16 shot 33-bewertung-unten -initialTab bewertung -appearance dark -scrollToBottom YES
 WAIT=14 shot 34-creatin        -initialTab creatin -appearance dark
+WAIT=16 shot 35-plaene         -initialTab plaene -appearance dark
+WAIT=14 shot 36-ablauf         -initialTab ablauf -appearance dark
 
 xcrun simctl shutdown "$UDID" || true

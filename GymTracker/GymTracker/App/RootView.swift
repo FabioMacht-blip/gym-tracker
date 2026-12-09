@@ -59,7 +59,7 @@ struct RootView: View {
     init() {
         let initial = UserDefaults.standard.string(forKey: "initialTab") ?? ""
         initialTab = initial
-        _selection = State(initialValue: AppTab(rawValue: ["koerper", "galerie", "uebung", "rekorde", "muskel", "ernaehrungsverlauf", "koerperverlauf"].contains(initial) ? "fortschritt" : initial) ?? .today)
+        _selection = State(initialValue: AppTab(rawValue: ["koerper", "galerie", "uebung", "rekorde", "muskel", "ernaehrungsverlauf", "koerperverlauf"].contains(initial) ? "fortschritt" : (initial == "plaene" ? "training" : initial)) ?? .today)
         _showsQuickAdd = State(initialValue: initial == "schnell")
         _route = State(initialValue: ["essen", "bewertung"].contains(initial) ? .searchFood : (initial == "foto" ? .photoFood : nil))
         showcaseOnly = initial == "showcase"
@@ -165,7 +165,8 @@ struct RootView: View {
     }
 
     private var todayDay: PlanDay? {
-        activePlans.first?.day(forWeekday: Calendar.gym.isoWeekday(of: AppClock.now))
+        guard let plan = activePlans.first else { return nil }
+        return PlanSchedule.pick(plan: plan, sessions: WorkoutService.finishedSessions(context), now: AppClock.now)?.day
     }
 
     private func startTodayOrOpenTraining() {

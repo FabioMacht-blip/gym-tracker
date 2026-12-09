@@ -11,7 +11,7 @@ struct PlanDayEditorView: View {
 
     var body: some View {
         List {
-            Section("Tag") {
+            Section {
                 TextField("Name", text: $day.name)
                     .font(.system(.body, design: .default, weight: .semibold))
                 HStack(spacing: Spacing.xs) {
@@ -30,6 +30,12 @@ struct PlanDayEditorView: View {
                         .buttonStyle(.plain)
                     }
                 }
+            } header: {
+                Text("Tag")
+            } footer: {
+                Text(day.weekdays.isEmpty
+                     ? "Kein Wochentag gewählt: flexibel – kommt reihum dran, wann immer du trainierst."
+                     : "Erscheint an diesen Tagen auf „Heute“. Alle abwählen = flexibel.")
             }
             .listRowBackground(Theme.card)
 
@@ -257,6 +263,14 @@ struct SessionDetailView: View {
                     }
                 }
                 .listRowBackground(Theme.card)
+            }
+
+            Section {
+                SaveAsPlanButton(session: session)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            } footer: {
+                Text("Speichert Übungen und Sätze als eigenen Plan – zum Wiederholen, wann immer du willst.")
             }
 
             Section {

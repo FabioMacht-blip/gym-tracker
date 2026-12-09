@@ -97,7 +97,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health|bewertung|creatin` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite, bewertung = Mengen-Ansicht „Schoko-Müsli“ mit Muskelaufbau-Bewertung, Tipps und Drehrad, creatin = Heute bei der Creatin-Karte),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health|bewertung|creatin` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite, bewertung = Mengen-Ansicht „Schoko-Müsli“ mit Muskelaufbau-Bewertung, Tipps und Drehrad, creatin = Heute bei der Creatin-Karte, plaene = „Meine Pläne“, ablauf = Heute mit Ablauf-Warnung (App läuft in 20 h ab)),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -106,7 +106,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 2. ✅ Design-System + Showcase (wartet auf Freigabe)
 3. Körperkarte (17 Regionen, Live/Session/Woche/Gesamt, Detailseite) – teilweise: 3D-Körper (v0.6), Figur, Woche/Gesamt-Heatmap,
    Muskel-Tippen, Vernachlässigt-Hinweis, Detailseite mit Erholungsstatus (v0.9); offen: Live/Session
-4. ✅ (v0.5) Training: Übungsbibliothek (~97, `Support/ExerciseLibrary.swift`), Einrichtung + Plan-Generator
+4. ✅ (v0.5) Training: Übungsbibliothek (`ExerciseLibrary.all` = `core` ~97 für den Plan-Generator + `extended` ~87 in `ExerciseLibraryExtended.swift`; `candidates()` nutzt nur `core`), Einrichtung + Plan-Generator
    (`PlanGenerator`), Plan-Editor, Live-Training (`Features/Workout`), Pausentimer mit Mitteilung, Zusammenfassung
    mit Rekorden/XP, Verlauf; doppelte Progression (`Progression`). Laufendes Training liegt als `WorkoutSession`
    mit `endDate == nil` im Speicher und lässt sich fortsetzen (`WorkoutCoordinator`).
@@ -194,3 +194,11 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
       (zuletzt benutztes Produkt oder „Creatin Monohydrat“), Menü Dosis/Dose scannen. Scan ohne Nährwerte → Creatin wird direkt übernommen.
     - `RulerDial` (DesignSystem/Components): waagerechtes Drehrad mit Rastung + Haptik je 1 g/ml; in der Mengen-Ansicht über „Individuell“.
     - Heute zeigt die Apple-Health-Karte nur noch, wenn Daten angekommen sind (Einrichtung weiter über Profil).
+16. ✅ (v1.5) Ablauf-Erinnerung, eigene Pläne, mehr Übungen:
+    - `Support/AppExpiry.swift` (getestet in `AppExpiryTests`): liest `ExpirationDate` aus `embedded.mobileprovision`; Mitteilungen am Vortag 18 Uhr
+      und 3 h vorher; `ExpiryBanner` auf Heute ab 48 h (mit „Jetzt sichern“), Profil zeigt „App gültig bis“.
+    - Mehrere Pläne, einer aktiv (= auf Heute). `Support/PlanLibrary.swift` (anlegen, aktivieren, duplizieren, löschen, Training als Plan speichern),
+      `Features/Training/PlansView.swift` („Meine Pläne“ + `PlanEditorView`), `SaveAsPlanButton` (Zusammenfassung freies Training, Trainingsdetails).
+    - `Support/PlanSchedule.swift` (getestet in `PlanScheduleTests`): Tage mit Wochentagen wie bisher; Tage ohne Wochentage = flexibel, reihum
+      (nach dem zuletzt trainierten der nächste) → Heute zeigt „Als Nächstes“.
+    - Eigene Übungen im Übungs-Picker (`CustomExerciseEditorView`, key `custom_<uuid>`).

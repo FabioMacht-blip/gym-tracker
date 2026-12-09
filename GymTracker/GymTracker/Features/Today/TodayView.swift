@@ -73,6 +73,9 @@ struct TodayView: View {
                 ScrollViewReader { proxy in
                 VStack(spacing: Spacing.l) {
                     header(model)
+                    if let expiry = AppExpiry.expirationDate, AppExpiry.urgency(expiry: expiry, now: AppClock.now) != .fine {
+                        ExpiryBanner(expiry: expiry)
+                    }
                     if !unseen.isEmpty {
                         NewBadgeBanner(badges: unseen) {
                             Haptics.tap()
@@ -136,6 +139,10 @@ struct TodayView: View {
                 })
             }
             .task {
+                if AppExpiry.expirationDate != nil, !DemoData.isEnabled {
+                    _ = await Reminders.requestPermission()
+                    AppExpiry.scheduleReminders()
+                }
                 Reminders.reschedule(trainingWeekdays: profiles.first?.trainingWeekdays ?? [], streak: snapshot.streak, now: AppClock.now)
                 handleScreenshotLaunch(snapshot)
             }
@@ -147,6 +154,7 @@ struct TodayView: View {
                 case .history: ActivityHistoryView()
                 case .check: HealthCheckView()
                 case .health: HealthDataView()
+                case .plans: PlansView(startsWithNewPlan: true)
                 }
             }
         }
@@ -387,10 +395,12 @@ struct TodayView: View {
 
     @ViewBuilder
     private func heroCard(_ model: TodayViewModel) -> some View {
-        if let day = model.todayPlanDay {
+        if let pick = model.todayPick {
+            let day = pick.day
             VStack(alignment: .leading, spacing: Spacing.m) {
                 HStack {
-                    Overline(text: model.hasTrainedToday ? "Heute erledigt" : "Heutiges Training", color: Theme.accent)
+                    Overline(text: model.hasTrainedToday ? "Heute erledigt" : (pick.isFlexible ? "Als Nächstes" : "Heutiges Training"),
+                             color: Theme.accent)
                         .lineLimit(1)
                     Spacer()
                     Label("\(day.estimatedMinutes) min", systemImage: "clock")
@@ -400,9 +410,10 @@ struct TodayView: View {
                 Text(day.name)
                     .font(.heroTitle)
                     .foregroundStyle(Theme.textPrimary)
-                Text("\(day.sortedExercises.count) Übungen · \(day.totalSets) Sätze")
+                Text("\(day.sortedExercises.count) Übungen · \(day.totalSets) Sätze" + (day.plan.map { " · \($0.name)" } ?? ""))
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(2)
 
                 Body3DView(intensity: model.todayMuscleIntensity, selected: nil, autoRotate: true)
                     .frame(height: 300)
@@ -477,9 +488,16 @@ struct TodayView: View {
                 Haptics.tap()
                 showsWizard = true
             } label: {
-                Label("Plan erstellen", systemImage: "wand.and.stars")
+                Label("Plan erstellen lassen", systemImage: "wand.and.stars")
             }
             .buttonStyle(.primary)
+            Button {
+                Haptics.tap()
+                route = .plans
+            } label: {
+                Label("Eigenen Plan zusammenstellen", systemImage: "list.bullet.clipboard")
+            }
+            .buttonStyle(.secondary)
         }
         .highlightCard(padding: Spacing.l + 2)
     }
@@ -570,6 +588,6 @@ struct TodayView: View {
 }
 
 enum TodayRoute: Hashable, Identifiable {
-    case history, check, health
+    case history, check, health, plans
     var id: Self { self }
 }

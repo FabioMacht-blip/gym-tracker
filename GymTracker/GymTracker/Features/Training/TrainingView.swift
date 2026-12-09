@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TrainingView: View {
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var activePlans: [WorkoutPlan]
+    @Query private var allPlans: [WorkoutPlan]
     @Query(sort: \WorkoutSession.startDate, order: .reverse) private var sessions: [WorkoutSession]
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
 
@@ -10,6 +11,9 @@ struct TrainingView: View {
     @Environment(WorkoutCoordinator.self) private var coordinator
     @State private var focus: MuscleGroup?
     @State private var showsWizard = false
+    @State private var showsPlans = false
+    @State private var startsNewPlan = false
+    @State private var editingPlan: WorkoutPlan?
 
     private var runningSession: WorkoutSession? { sessions.first { $0.endDate == nil } }
     private var finishedSessions: [WorkoutSession] { sessions.filter { $0.endDate != nil } }
@@ -25,19 +29,46 @@ struct TrainingView: View {
                     }
                     focusPicker
                     if let plan = activePlans.first {
+                        let next = PlanSchedule.pick(plan: plan, sessions: sessions, now: AppClock.now)?.day
                         planHeader(plan)
                         ForEach(plan.sortedDays) { day in
-                            dayCard(day)
+                            dayCard(day, isNext: day.persistentModelID == next?.persistentModelID)
                         }
+                        Button {
+                            Haptics.tap()
+                            editingPlan = plan
+                        } label: {
+                            Label("Trainingstag hinzufügen oder Plan bearbeiten", systemImage: "plus.circle")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(SecondaryButtonStyle(tint: Theme.textSecondary))
+                    } else if !allPlans.isEmpty {
+                        EmptyStateView(
+                            icon: "list.bullet.clipboard.fill",
+                            title: "Kein aktiver Plan",
+                            message: "Du hast \(allPlans.count) gespeicherte \(allPlans.count == 1 ? "Plan" : "Pläne"). Wähle einen aus – er erscheint dann auf „Heute“.",
+                            actionTitle: "Meine Pläne",
+                            action: { showsPlans = true }
+                        )
+                        .card()
                     } else {
                         EmptyStateView(
                             icon: "list.bullet.clipboard.fill",
                             title: "Noch kein Trainingsplan",
-                            message: "Beantworte ein paar Fragen – die App erstellt dir einen passenden Plan, den du jederzeit anpassen kannst.",
-                            actionTitle: "Plan erstellen",
-                            action: { showsWizard = true }
+                            message: "Stell dir einen eigenen Plan zusammen – oder beantworte ein paar Fragen und die App erstellt dir einen passenden.",
+                            actionTitle: "Eigenen Plan anlegen",
+                            action: {
+                                startsNewPlan = true
+                                showsPlans = true
+                            }
                         )
                         .card()
+                        Button {
+                            showsWizard = true
+                        } label: {
+                            Label("Plan vom Assistenten erstellen lassen", systemImage: "wand.and.stars")
+                        }
+                        .buttonStyle(.secondary)
                     }
                     Button {
                         Haptics.tap()
@@ -57,6 +88,18 @@ struct TrainingView: View {
             .navigationTitle("Training")
             .fullScreenCover(isPresented: $showsWizard) {
                 PlanWizardView(mode: .newPlan) { showsWizard = false }
+            }
+            .navigationDestination(isPresented: $showsPlans) {
+                PlansView(startsWithNewPlan: startsNewPlan)
+                    .onDisappear { startsNewPlan = false }
+            }
+            .navigationDestination(item: $editingPlan) { plan in
+                PlanEditorView(plan: plan)
+            }
+            .onAppear {
+                if UserDefaults.standard.string(forKey: "initialTab") == "plaene", !showsPlans {
+                    showsPlans = true
+                }
             }
         }
     }
@@ -99,17 +142,39 @@ struct TrainingView: View {
                     .foregroundStyle(Theme.textPrimary)
             }
             Spacer()
-            Text("\(plan.sortedDays.count) Tage / Woche")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, Spacing.s + 2)
-                .padding(.vertical, Spacing.xs + 2)
-                .background(Capsule().fill(Theme.accent.opacity(0.14)))
+            Button {
+                Haptics.tap()
+                showsPlans = true
+            } label: {
+                Label(allPlans.count > 1 ? "Pläne (\(allPlans.count))" : "Meine Pläne", systemImage: "square.stack.3d.up")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, Spacing.s + 2)
+                    .padding(.vertical, Spacing.xs + 2)
+                    .background(Capsule().fill(Theme.accent.opacity(0.14)))
+            }
+            .buttonStyle(.plain)
             Menu {
+                Button {
+                    editingPlan = plan
+                } label: {
+                    Label("Plan bearbeiten", systemImage: "slider.horizontal.3")
+                }
+                Button {
+                    showsPlans = true
+                } label: {
+                    Label("Meine Pläne", systemImage: "square.stack.3d.up")
+                }
+                Button {
+                    startsNewPlan = true
+                    showsPlans = true
+                } label: {
+                    Label("Neuer eigener Plan", systemImage: "plus")
+                }
                 Button {
                     showsWizard = true
                 } label: {
-                    Label("Plan neu erstellen", systemImage: "wand.and.stars")
+                    Label("Plan vom Assistenten", systemImage: "wand.and.stars")
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -121,12 +186,14 @@ struct TrainingView: View {
         .padding(.horizontal, Spacing.xs)
     }
 
-    private func dayCard(_ day: PlanDay) -> some View {
-        let isToday = day.weekdays.contains(todayWeekday)
+    private func dayCard(_ day: PlanDay, isNext: Bool) -> some View {
+        let isToday = isNext
+        let schedule = day.weekdays.isEmpty ? "Flexibel" : day.weekdays.map(Weekday.shortName).joined(separator: " · ")
+        let marker = isNext ? (day.weekdays.contains(todayWeekday) ? " · Heute" : " · Als Nächstes") : ""
         return VStack(alignment: .leading, spacing: Spacing.m) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Overline(text: day.weekdays.map(Weekday.shortName).joined(separator: " · ") + (isToday ? " · Heute" : ""),
+                    Overline(text: schedule + marker,
                              color: isToday ? Theme.accent : Theme.textSecondary)
                     Text(day.name)
                         .font(.cardTitle)

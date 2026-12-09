@@ -41,6 +41,13 @@ struct ProfileView: View {
         NavigationStack {
             Form {
                 Section {
+                    if let expiry = AppExpiry.expirationDate {
+                        LabeledContent {
+                            Text(expiry.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute().locale(Fmt.locale)))
+                        } label: {
+                            Label("App gültig bis", systemImage: "clock.arrow.2.circlepath")
+                        }
+                    }
                     NavigationLink {
                         HealthCheckView()
                     } label: {

@@ -9,9 +9,11 @@ enum MovementPattern: String, CaseIterable {
     case lateralRaise, rearDelt
     case biceps, triceps, forearm
     case core
+    /// Nur für die Bibliothek (nicht im Plan-Generator): Frontheben, Tragen, Ganzkörper/Kondition.
+    case frontRaise, carry, conditioning
 }
 
-/// Mitgelieferte Übungsbibliothek (~85 Übungen).
+/// Mitgelieferte Übungsbibliothek: `core` (~97, Grundlage des Plan-Generators) + `extended` (weitere Studio-Übungen).
 enum ExerciseLibrary {
     struct Definition {
         let key: String
@@ -26,7 +28,7 @@ enum ExerciseLibrary {
     }
 
     // swiftlint:disable line_length
-    static let all: [Definition] = [
+    static let core: [Definition] = [
         // Brust
         Definition(key: "bench_press", name: "Bankdrücken", equipment: .barbell, pattern: .horizontalPush, primary: [.chest], secondary: [.frontDelts, .triceps], tip: "Schulterblätter zusammen, Füße fest am Boden, Stange zur unteren Brust."),
         Definition(key: "db_bench_press", name: "Bankdrücken Kurzhantel", equipment: .dumbbell, pattern: .horizontalPush, primary: [.chest], secondary: [.frontDelts, .triceps], tip: "Hanteln kontrolliert tief ablassen, Ellbogen ca. 45° vom Körper."),
@@ -138,11 +140,14 @@ enum ExerciseLibrary {
     ]
     // swiftlint:enable line_length
 
+    static let all: [Definition] = core + extended
+
     static let byKey: [String: Definition] = Dictionary(all.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
 
     /// Übungen für ein Muster, die mit der vorhandenen Ausrüstung gehen (Reihenfolge = Vorliebe).
     static func candidates(for pattern: MovementPattern, equipment: Set<Equipment>) -> [Definition] {
-        all.filter { $0.pattern == pattern && equipment.contains($0.equipment) }
+        // Nur `core`: So bleiben automatisch erzeugte Pläne gleich, die Erweiterung ist zum Selbst-Auswählen.
+        core.filter { $0.pattern == pattern && equipment.contains($0.equipment) }
     }
 
     /// Legt fehlende Übungen an und aktualisiert Namen/Hinweise der mitgelieferten.

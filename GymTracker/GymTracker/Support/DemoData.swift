@@ -91,6 +91,16 @@ enum DemoData {
             day("Unterkörper B", [5], 3, [(rdl, 3, 5, 5, 180), (legPress, 3, 8, 10, 90), (legCurl, 3, 10, 12, 90), (calfRaise, 3, 12, 15, 60)])
         ]
 
+        // Eigener, gespeicherter Plan (flexible Tage, nicht aktiv) für „Meine Pläne“
+        let ownPlan = WorkoutPlan(name: "Push Pull Beine")
+        ownPlan.createdAt = calendar.date(byAdding: .day, value: -20, to: now) ?? now
+        context.insert(ownPlan)
+        ownPlan.days = [
+            day("Push", [], 0, [(bench, 4, 6, 8, 150), (incline, 3, 8, 10, 120), (ohp, 3, 8, 10, 120), (lateral, 3, 12, 15, 60), (pushdown, 3, 10, 12, 60)]),
+            day("Pull", [], 1, [(pullup, 4, 6, 10, 120), (row, 3, 8, 10, 120), (pulldown, 3, 10, 12, 90), (facePull, 3, 12, 15, 60), (curl, 3, 10, 12, 60)]),
+            day("Beine", [], 2, [(squat, 4, 6, 8, 150), (rdl, 3, 8, 10, 120), (legPress, 3, 10, 12, 120), (legCurl, 3, 10, 12, 90), (calfRaise, 4, 12, 15, 60)])
+        ]
+
         // Trainings: diese Woche Mo + Di, davor 26 Wochen Verlauf
         // (KW −12 nur 2 Trainings → ein Joker rettet die Serie; freitags oft früh morgens; ein Rekordtag).
         let monday = calendar.startOfWeek(for: now)
