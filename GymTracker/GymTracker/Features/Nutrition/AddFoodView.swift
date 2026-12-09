@@ -13,6 +13,8 @@ struct AddFoodView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query(sort: \FoodItem.name) private var foods: [FoodItem]
+    @Query(sort: \MealTemplate.createdAt, order: .reverse) private var templates: [MealTemplate]
+    @Environment(UndoCenter.self) private var undo: UndoCenter?
 
     @State private var query = ""
     @State private var path = NavigationPath()
@@ -40,6 +42,9 @@ struct AddFoodView: View {
             List {
                 actionsSection
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    if !savedMeals.isEmpty {
+                        savedMealsSection
+                    }
                     if !favorites.isEmpty {
                         foodSection("Favoriten", items: favorites, icon: "star.fill", tint: Theme.gold)
                     }
@@ -139,6 +144,62 @@ struct AddFoodView: View {
         }
     }
 
+    private var savedMeals: [MealTemplate] {
+        MealRepeat.sorted(templates, preferring: mealType).filter { !$0.sortedItems.isEmpty }
+    }
+
+    private var savedMealsSection: some View {
+        Section {
+            ForEach(savedMeals) { template in
+                Button {
+                    let created = MealRepeat.apply(template, to: day, mealType: mealType, in: context)
+                    Haptics.success()
+                    undo?.recordMeal(created, title: template.name, kcal: created.macros.kcal, in: context)
+                    dismiss()
+                } label: {
+                    HStack(spacing: Spacing.m) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(template.name)
+                                .font(.system(.body, design: .default, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                            Text(template.sortedItems.compactMap { $0.food?.name }.joined(separator: ", "))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: Spacing.s)
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text(Fmt.number(template.kcal))
+                                .font(.number(17, weight: .bold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Text("kcal · \(Fmt.number(template.protein)) g P")
+                                .font(.caption2)
+                                .foregroundStyle(Theme.textTertiary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                    .contentShape(Rectangle())
+                }
+                .listRowBackground(Theme.card)
+                .swipeActions(edge: .trailing) {
+                    Button(role: .destructive) {
+                        context.delete(template)
+                        try? context.save()
+                        Haptics.tap()
+                    } label: {
+                        Label("Löschen", systemImage: "trash")
+                    }
+                }
+            }
+        } header: {
+            Label("Gespeicherte Mahlzeiten", systemImage: "bookmark.fill")
+                .foregroundStyle(Theme.accent2)
+        } footer: {
+            Text("Antippen trägt alles auf einmal ein. Speichern: Ernährung › Mahlzeit › „…“.")
+        }
+    }
+
     private func actionTile(_ title: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
         Button {
             Haptics.tap()
@@ -194,7 +255,8 @@ struct AddFoodView: View {
     private func delete(_ food: FoodItem) {
         // Einträge behalten ihre Werte nicht ohne Lebensmittel – daher nur löschen, wenn unbenutzt.
         let entries = (try? context.fetch(FetchDescriptor<MealEntry>())) ?? []
-        let used = entries.contains { $0.food?.persistentModelID == food.persistentModelID }
+        let inTemplates = templates.contains { $0.sortedItems.contains { $0.food?.persistentModelID == food.persistentModelID } }
+        let used = inTemplates || entries.contains { $0.food?.persistentModelID == food.persistentModelID }
         if !used {
             context.delete(food)
         } else {

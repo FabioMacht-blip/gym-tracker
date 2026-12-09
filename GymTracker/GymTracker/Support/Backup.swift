@@ -28,6 +28,23 @@ struct BackupFile: Codable, Equatable {
     var xpEvents: [XP] = []
     var seenBadges: [String] = []
     var healthDays: [HealthDayItem]?
+    /// Notizen zu Übungen (Schlüssel → Text), seit v1.6.
+    var exerciseNotes: [String: String]?
+    /// Gespeicherte Mahlzeiten, seit v1.6.
+    var mealTemplates: [SavedMeal]?
+
+    struct SavedMeal: Codable, Equatable {
+        var name: String
+        var mealType: String
+        var createdAt: Date
+        var lastUsed: Date?
+        var items: [TemplateFood]
+    }
+
+    struct TemplateFood: Codable, Equatable {
+        var foodID: Int
+        var grams: Double
+    }
 
     struct Profile: Codable, Equatable {
         var name: String
@@ -125,6 +142,8 @@ struct BackupFile: Codable, Equatable {
         var maxHeartRate: Double?
         var activeCalories: Double?
         var sets: [SetItem]
+        /// Deload-Training (seit v1.6).
+        var isDeload: Bool?
     }
 
     struct SetItem: Codable, Equatable {
@@ -355,13 +374,19 @@ enum Backup {
                         targetRepMax: set.targetRepMax,
                         restSeconds: set.restSeconds
                     )
-                }
+                },
+                isDeload: session.isDeload ? true : nil
             )
         }
 
+        let notes = try context.fetch(FetchDescriptor<Exercise>()).filter { !$0.userNote.isEmpty && !$0.key.isEmpty }
+        file.exerciseNotes = notes.isEmpty ? nil : Dictionary(notes.map { ($0.key, $0.userNote) }, uniquingKeysWith: { first, _ in first })
+
         // Lebensmittel: alle eigenen/gescannten + mitgelieferte, die benutzt oder Favorit sind.
         let meals = try context.fetch(FetchDescriptor<MealEntry>(sortBy: [SortDescriptor(\.date)]))
+        let templates = try context.fetch(FetchDescriptor<MealTemplate>(sortBy: [SortDescriptor(\.createdAt)]))
         let usedIDs = Set(meals.compactMap { $0.food?.persistentModelID })
+            .union(templates.flatMap { $0.sortedItems.compactMap { $0.food?.persistentModelID } })
         let foods = try context.fetch(FetchDescriptor<FoodItem>()).filter { food in
             food.isCustom || food.isFavorite || food.lastUsed != nil || !food.drinkModeRaw.isEmpty
                 || usedIDs.contains(food.persistentModelID)
@@ -396,6 +421,20 @@ enum Backup {
             )
         }
 
+        let templateItems = templates.map { template in
+            BackupFile.SavedMeal(
+                name: template.name,
+                mealType: template.mealTypeRaw,
+                createdAt: template.createdAt,
+                lastUsed: template.lastUsed,
+                items: template.sortedItems.compactMap { item in
+                    guard let id = item.food.flatMap({ foodIndex[$0.persistentModelID] }) else { return nil }
+                    return BackupFile.TemplateFood(foodID: id, grams: item.grams)
+                }
+            )
+        }
+        file.mealTemplates = templateItems.isEmpty ? nil : templateItems
+
         file.water = try context.fetch(FetchDescriptor<WaterEntry>(sortBy: [SortDescriptor(\.date)])).map {
             BackupFile.Water(date: $0.date, milliliters: $0.milliliters)
         }
@@ -419,6 +458,7 @@ enum Backup {
         for session in try context.fetch(FetchDescriptor<WorkoutSession>()) { context.delete(session) }
         for plan in try context.fetch(FetchDescriptor<WorkoutPlan>()) { context.delete(plan) }
         for meal in try context.fetch(FetchDescriptor<MealEntry>()) { context.delete(meal) }
+        for template in try context.fetch(FetchDescriptor<MealTemplate>()) { context.delete(template) }
         for water in try context.fetch(FetchDescriptor<WaterEntry>()) { context.delete(water) }
         for measurement in try context.fetch(FetchDescriptor<BodyMeasurement>()) { context.delete(measurement) }
         for day in try context.fetch(FetchDescriptor<HealthDay>()) { context.delete(day) }
@@ -442,7 +482,10 @@ enum Backup {
         _ = ExerciseLibrary.seed(context)
         FoodCatalog.seedIfNeeded(context)
         var exercises: [String: Exercise] = [:]
-        for exercise in try context.fetch(FetchDescriptor<Exercise>()) { exercises[exercise.key] = exercise }
+        for exercise in try context.fetch(FetchDescriptor<Exercise>()) {
+            exercise.userNote = ""
+            exercises[exercise.key] = exercise
+        }
         for item in file.exercises where exercises[item.key] == nil {
             let exercise = Exercise(
                 key: item.key,
@@ -459,6 +502,9 @@ enum Backup {
                 return ExerciseMuscle(muscle: muscle, role: MuscleRole(rawValue: ref.role) ?? .primary)
             }
             exercises[item.key] = exercise
+        }
+        for (key, note) in file.exerciseNotes ?? [:] {
+            exercises[key]?.userNote = note
         }
 
         // 3. Profil
@@ -544,6 +590,7 @@ enum Backup {
             session.averageHeartRate = item.averageHeartRate
             session.maxHeartRate = item.maxHeartRate
             session.activeCalories = item.activeCalories
+            session.isDeload = item.isDeload ?? false
             context.insert(session)
             for setItem in item.sets {
                 let set = SetEntry(
@@ -597,6 +644,14 @@ enum Backup {
             guard let food = item.foodID.flatMap({ foods[$0] }) else { continue }
             let meal = MealEntry(date: item.date, mealType: MealType(rawValue: item.mealType) ?? .snack, food: food, grams: item.grams)
             context.insert(meal)
+        }
+        for item in file.mealTemplates ?? [] {
+            let template = MealTemplate(name: item.name, mealType: MealType(rawValue: item.mealType) ?? .snack, createdAt: item.createdAt)
+            template.lastUsed = item.lastUsed
+            context.insert(template)
+            template.items = item.items.enumerated().compactMap { index, food in
+                foods[food.foodID].map { MealTemplateItem(food: $0, grams: food.grams, order: index) }
+            }
         }
         for item in file.water {
             context.insert(WaterEntry(date: item.date, milliliters: item.milliliters))

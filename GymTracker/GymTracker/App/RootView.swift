@@ -184,6 +184,11 @@ struct RootView: View {
         switch initialTab {
         case "einrichtung":
             showsOnboarding = true
+        case "aufwaermen":
+            // Screenshot: Oberkörper A (Bankdrücken) frisch gestartet – Scheiben, Aufwärmsätze, Notiz.
+            let plans = (try? context.fetch(FetchDescriptor<WorkoutPlan>())) ?? []
+            guard let day = plans.first(where: \.isActive)?.sortedDays.first else { return }
+            coordinator.start(day: day, in: context)
         case "live":
             guard let day = todayDay else { return }
             coordinator.start(day: day, in: context)

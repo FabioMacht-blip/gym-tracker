@@ -214,6 +214,23 @@ enum DemoData {
             context.insert(MealEntry(date: noon, mealType: .snack, food: protein, grams: 90))
             context.insert(WaterEntry(date: noon, milliliters: 3000))
         }
+        // Gespeicherte Mahlzeiten und eine Übungsnotiz (v1.6)
+        let breakfastTemplate = MealTemplate(name: "Proteinfrühstück", mealType: .breakfast, createdAt: now.addingTimeInterval(-20 * 86_400))
+        context.insert(breakfastTemplate)
+        breakfastTemplate.items = [
+            MealTemplateItem(food: oats, grams: 90, order: 0),
+            MealTemplateItem(food: skyr, grams: 250, order: 1),
+            MealTemplateItem(food: banana, grams: 120, order: 2)
+        ]
+        let lunchTemplate = MealTemplate(name: "Hähnchen mit Reis", mealType: .lunch, createdAt: now.addingTimeInterval(-15 * 86_400))
+        context.insert(lunchTemplate)
+        lunchTemplate.items = [
+            MealTemplateItem(food: chicken, grams: 250, order: 0),
+            MealTemplateItem(food: rice, grams: 300, order: 1)
+        ]
+        bench.userNote = "Griff: Zeigefinger am Ring · Schulterblätter zusammen"
+        incline.userNote = "Bank auf Stufe 3 · Kurzhanteln am Ständer rechts"
+
         // Creatin: 12 Tage in Folge 5 g, heute noch offen
         let creatine = FoodItem(name: "Creatin Monohydrat", kcal: 0, protein: 0, carbs: 0, fat: 0)
         creatine.brand = "Beispielmarke"

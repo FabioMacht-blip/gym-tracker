@@ -7,10 +7,13 @@ struct NutritionView: View {
     @Query private var profiles: [UserProfile]
     @Query(sort: \MealEntry.date) private var meals: [MealEntry]
     @Query(sort: \WaterEntry.date) private var water: [WaterEntry]
+    @Query(sort: \MealTemplate.createdAt, order: .reverse) private var templates: [MealTemplate]
 
     @State private var day: Date = AppClock.now
     @State private var addRequest: AddRequest?
     @State private var editing: MealEntry?
+    @State private var savingTemplate: MealType?
+    @State private var templateName = ""
 
     private struct AddRequest: Identifiable {
         let id = UUID()
@@ -114,6 +117,16 @@ struct NutritionView: View {
             .sheet(item: $addRequest) { request in
                 AddFoodView(mealType: request.mealType, day: day, startsWithScanner: request.scanner)
             }
+            .alert("Mahlzeit speichern", isPresented: Binding(
+                get: { savingTemplate != nil },
+                set: { if !$0 { savingTemplate = nil } }
+            )) {
+                TextField("Name, z. B. Proteinfrühstück", text: $templateName)
+                Button("Abbrechen", role: .cancel) { savingTemplate = nil }
+                Button("Speichern") { saveTemplate() }
+            } message: {
+                Text("Alles aus dieser Mahlzeit wird gespeichert. Danach trägst du sie mit einem Tipp wieder ein – unter der Mahlzeit oder beim Hinzufügen.")
+            }
             .sheet(item: $editing) { entry in
                 NavigationStack {
                     if let food = entry.food {
@@ -190,6 +203,8 @@ struct NutritionView: View {
     private func mealCard(_ type: MealType) -> some View {
         let entries = todaysMeals.filter { $0.mealType == type }
         let kcal = entries.macros.kcal
+        let previous = MealRepeat.previousDay(meals, of: type, before: day)
+        let suggestions = MealRepeat.sorted(templates, preferring: type).filter { $0.mealType == type && !$0.sortedItems.isEmpty }
         return VStack(alignment: .leading, spacing: Spacing.s) {
             HStack {
                 Label(type.title, systemImage: type.icon)
@@ -199,6 +214,7 @@ struct NutritionView: View {
                 Text("\(Fmt.number(kcal)) kcal")
                     .font(.number(15, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
+                mealMenu(type, entries: entries, previous: previous)
                 Button {
                     Haptics.tap()
                     addRequest = AddRequest(mealType: type)
@@ -214,9 +230,27 @@ struct NutritionView: View {
                 .accessibilityLabel("\(type.title) hinzufügen")
             }
             if entries.isEmpty {
-                Text("Noch nichts eingetragen")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.textTertiary)
+                if previous.isEmpty && suggestions.isEmpty {
+                    Text("Noch nichts eingetragen")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textTertiary)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Spacing.s) {
+                            if !previous.isEmpty {
+                                repeatChip("Wie gestern", detail: "\(Fmt.number(previous.macros.kcal)) kcal", icon: "arrow.counterclockwise") {
+                                    repeatYesterday(type, entries: previous)
+                                }
+                            }
+                            ForEach(suggestions.prefix(3)) { template in
+                                repeatChip(template.name, detail: "\(Fmt.number(template.kcal)) kcal", icon: "bookmark.fill") {
+                                    apply(template, as: type)
+                                }
+                            }
+                        }
+                    }
+                    .scrollClipDisabled()
+                }
             } else {
                 ForEach(entries) { entry in
                     Button {
@@ -244,6 +278,101 @@ struct NutritionView: View {
             }
         }
         .card()
+    }
+
+    // MARK: Wiederholen
+
+    private func mealMenu(_ type: MealType, entries: [MealEntry], previous: [MealEntry]) -> some View {
+        Menu {
+            if !previous.isEmpty {
+                Button {
+                    repeatYesterday(type, entries: previous)
+                } label: {
+                    Label("Wie gestern eintragen", systemImage: "arrow.counterclockwise")
+                }
+            }
+            if !entries.isEmpty {
+                Button {
+                    templateName = ""
+                    savingTemplate = type
+                } label: {
+                    Label("Als Mahlzeit speichern", systemImage: "bookmark")
+                }
+            }
+            let saved = MealRepeat.sorted(templates, preferring: type).filter { !$0.sortedItems.isEmpty }
+            if !saved.isEmpty {
+                Section("Gespeicherte Mahlzeiten") {
+                    ForEach(saved) { template in
+                        Button {
+                            apply(template, as: type)
+                        } label: {
+                            Label("\(template.name) · \(Fmt.number(template.kcal)) kcal", systemImage: "bookmark.fill")
+                        }
+                    }
+                }
+            }
+            if previous.isEmpty && entries.isEmpty && saved.isEmpty {
+                Text("Trag etwas ein – danach kannst du es hier speichern und wiederholen.")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Theme.cardRaised))
+        }
+        .accessibilityLabel("\(type.title): wiederholen oder speichern")
+    }
+
+    private func repeatChip(_ title: String, detail: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.tap()
+            action()
+        } label: {
+            HStack(spacing: Spacing.xs + 2) {
+                Image(systemName: icon)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.accent)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .padding(.horizontal, Spacing.m)
+            .frame(minHeight: 40)
+            .background(Capsule().fill(Theme.cardRaised))
+        }
+        .buttonStyle(PressScaleStyle())
+    }
+
+    private func repeatYesterday(_ type: MealType, entries: [MealEntry]) {
+        let created = withAnimation(.snappy) {
+            MealRepeat.copy(entries, to: day, mealType: type, in: context)
+        }
+        guard !created.isEmpty else { return }
+        Haptics.success()
+        undo?.recordMeal(created, title: "\(type.title) wie gestern", kcal: created.macros.kcal, in: context)
+    }
+
+    private func apply(_ template: MealTemplate, as type: MealType) {
+        let created = withAnimation(.snappy) {
+            MealRepeat.apply(template, to: day, mealType: type, in: context)
+        }
+        guard !created.isEmpty else { return }
+        Haptics.success()
+        undo?.recordMeal(created, title: template.name, kcal: created.macros.kcal, in: context)
+    }
+
+    private func saveTemplate() {
+        guard let type = savingTemplate else { return }
+        let entries = MealRepeat.entries(todaysMeals, of: type, on: day)
+        if MealRepeat.saveTemplate(named: templateName, mealType: type, from: entries, in: context) != nil {
+            Haptics.success()
+        }
+        savingTemplate = nil
     }
 
     private func entryRow(_ entry: MealEntry) -> some View {

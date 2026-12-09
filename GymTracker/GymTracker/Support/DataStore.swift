@@ -21,7 +21,9 @@ enum DataStore {
         XPEvent.self,
         Achievement.self,
         WeeklyRecap.self,
-        HealthDay.self
+        HealthDay.self,
+        MealTemplate.self,
+        MealTemplateItem.self
     ])
 
     /// Gesetzt, wenn der Speicher beim Start nicht geöffnet werden konnte und beiseitegelegt wurde.

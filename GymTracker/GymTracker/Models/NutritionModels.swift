@@ -111,3 +111,44 @@ final class WaterEntry {
         self.milliliters = milliliters
     }
 }
+
+/// Gespeicherte Mahlzeit (z. B. „Proteinfrühstück“) – mit einem Tipp komplett eintragen.
+@Model
+final class MealTemplate {
+    var name: String = ""
+    var mealTypeRaw: String = MealType.breakfast.rawValue
+    var createdAt: Date = Date()
+    var lastUsed: Date?
+
+    @Relationship(deleteRule: .cascade, inverse: \MealTemplateItem.template)
+    var items: [MealTemplateItem]? = []
+
+    init(name: String, mealType: MealType, createdAt: Date = .now) {
+        self.name = name
+        self.mealTypeRaw = mealType.rawValue
+        self.createdAt = createdAt
+    }
+
+    var mealType: MealType { MealType(rawValue: mealTypeRaw) ?? .snack }
+
+    var sortedItems: [MealTemplateItem] {
+        (items ?? []).filter { $0.food != nil }.sorted { $0.order < $1.order }
+    }
+
+    var kcal: Double { sortedItems.reduce(0) { $0 + ($1.food?.kcalPer100g ?? 0) * $1.grams / 100 } }
+    var protein: Double { sortedItems.reduce(0) { $0 + ($1.food?.proteinPer100g ?? 0) * $1.grams / 100 } }
+}
+
+@Model
+final class MealTemplateItem {
+    var template: MealTemplate?
+    var food: FoodItem?
+    var grams: Double = 100
+    var order: Int = 0
+
+    init(food: FoodItem, grams: Double, order: Int) {
+        self.food = food
+        self.grams = grams
+        self.order = order
+    }
+}

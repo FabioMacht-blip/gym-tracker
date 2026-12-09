@@ -72,7 +72,8 @@ enum PlateauDetector {
 
     static func insight(for history: ExerciseHistory, now: Date) -> PlateauInsight? {
         let metric = history.mainMetric
-        let days = history.days
+        // Deload-Wochen sind absichtlich leichter und zählen nicht als Stillstand.
+        let days = history.days.filter { !$0.isDeload }
         guard days.count >= stalledAfter + 2,
               let last = days.last?.date,
               now.timeIntervalSince(last) <= TimeInterval(activeWithinDays) * 86_400 else { return nil }

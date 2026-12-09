@@ -49,7 +49,8 @@ enum WorkoutService {
     }
 
     static func suggestion(for exercise: Exercise, repMin: Int, repMax: Int, sessions: [WorkoutSession]) -> SetSuggestion {
-        let past = history(of: exercise, in: sessions)
+        // Deload-Trainings sind bewusst leichter – Vorschläge richten sich nach den normalen Trainings.
+        let past = history(of: exercise, in: sessions.filter { !$0.isDeload })
         let last = past.first?.map { Progression.PastSet(weight: $0.weightKg, reps: $0.reps) } ?? []
         var failed = 0
         for sets in past {
@@ -62,17 +63,22 @@ enum WorkoutService {
     }
 
     /// Neues Training für einen Plan-Tag mit vorausgefüllten Sätzen.
+    /// In einer Deload-Woche: etwa halb so viele Sätze und ca. 10 % weniger Gewicht.
     @discardableResult
-    static func start(day: PlanDay, in context: ModelContext, now: Date = AppClock.now) -> WorkoutSession {
+    static func start(day: PlanDay, in context: ModelContext, now: Date = AppClock.now, deload: Bool? = nil) -> WorkoutSession {
+        let isDeload = deload ?? Deload.isActive(now: now)
         let pastSessions = finishedSessions(context)
         let session = WorkoutSession(startDate: now, planDayName: day.name)
+        session.isDeload = isDeload
         context.insert(session)
         var sets: [SetEntry] = []
         for (order, planned) in day.sortedExercises.enumerated() {
             guard let exercise = planned.exercise else { continue }
             let hint = suggestion(for: exercise, repMin: planned.repMin, repMax: planned.repMax, sessions: pastSessions)
-            for number in 1...max(1, planned.targetSets) {
-                let set = SetEntry(exercise: exercise, setNumber: number, weightKg: hint.weight, reps: hint.reps)
+            let count = isDeload ? Deload.sets(planned.targetSets) : max(1, planned.targetSets)
+            let weight = isDeload ? Deload.weight(hint.weight, increment: exercise.equipment.increment) : hint.weight
+            for number in 1...max(1, count) {
+                let set = SetEntry(exercise: exercise, setNumber: number, weightKg: weight, reps: hint.reps)
                 set.exerciseOrder = order
                 set.targetRepMin = planned.repMin
                 set.targetRepMax = planned.repMax
@@ -89,6 +95,7 @@ enum WorkoutService {
     @discardableResult
     static func startEmpty(in context: ModelContext, now: Date = AppClock.now) -> WorkoutSession {
         let session = WorkoutSession(startDate: now, planDayName: "Freies Training")
+        session.isDeload = Deload.isActive(now: now)
         context.insert(session)
         try? context.save()
         return session

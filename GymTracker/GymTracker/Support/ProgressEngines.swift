@@ -22,6 +22,8 @@ struct SessionLog: Equatable {
     var date: Date
     var name: String
     var sets: [SetLog]
+    /// Training aus einer Deload-Woche (zählt nicht für Stillstand).
+    var isDeload: Bool = false
 
     /// Gewichtete Sätze pro Muskel (primär 1, sekundär 0,5).
     var muscleSets: [Muscle: Double] {
@@ -64,7 +66,8 @@ extension SessionLog {
                     primary: muscles.primary,
                     secondary: muscles.secondary
                 )
-            }
+            },
+            isDeload: session.isDeload
         )
     }
 
@@ -157,6 +160,8 @@ struct ExerciseDay: Identifiable, Equatable {
     var sets: [SetLog]
     /// Neuer Bestwert (Hauptkennzahl) gegenüber allen früheren Tagen.
     var isRecord: Bool = false
+    /// Aus einer Deload-Woche.
+    var isDeload: Bool = false
 
     var id: Date { date }
     var topWeight: Double { sets.map(\.weightKg).max() ?? 0 }
@@ -269,7 +274,7 @@ enum ExerciseHistoryEngine {
                         primary: first.primary, secondary: first.secondary, days: []
                     )
                 }
-                byKey[key]?.days.append(ExerciseDay(date: log.date, sessionName: log.name, sets: sets))
+                byKey[key]?.days.append(ExerciseDay(date: log.date, sessionName: log.name, sets: sets, isDeload: log.isDeload))
             }
         }
         return order.compactMap { key in
@@ -288,7 +293,7 @@ enum ExerciseHistoryEngine {
 
     static func history(for key: String, logs: [SessionLog]) -> ExerciseHistory? {
         histories(logs.map { log in
-            SessionLog(date: log.date, name: log.name, sets: log.sets.filter { $0.key == key })
+            SessionLog(date: log.date, name: log.name, sets: log.sets.filter { $0.key == key }, isDeload: log.isDeload)
         }).first
     }
 

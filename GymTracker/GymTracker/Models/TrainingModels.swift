@@ -12,6 +12,8 @@ final class Exercise {
     var isCustom: Bool = false
     /// Zeitübung (z. B. Unterarmstütz): „Wiederholungen“ sind Sekunden.
     var isTimed: Bool = false
+    /// Eigene Notiz, z. B. „Sitz Stufe 4, Griff eng“ – erscheint bei jedem Training.
+    var userNote: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \ExerciseMuscle.exercise)
     var muscles: [ExerciseMuscle]? = []
@@ -155,6 +157,8 @@ final class WorkoutSession {
     var averageHeartRate: Double?
     var maxHeartRate: Double?
     var activeCalories: Double?
+    /// Training aus einer Deload-Woche (leichter) – zählt nicht für Gewichtsvorschläge und Stillstand.
+    var isDeload: Bool = false
 
     @Relationship(deleteRule: .cascade, inverse: \SetEntry.session)
     var sets: [SetEntry]? = []

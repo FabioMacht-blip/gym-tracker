@@ -97,7 +97,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health|bewertung|creatin` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite, bewertung = Mengen-Ansicht „Schoko-Müsli“ mit Muskelaufbau-Bewertung, Tipps und Drehrad, creatin = Heute bei der Creatin-Karte, plaene = „Meine Pläne“, ablauf = Heute mit Ablauf-Warnung (App läuft in 20 h ab)),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health|bewertung|creatin` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite, bewertung = Mengen-Ansicht „Schoko-Müsli“ mit Muskelaufbau-Bewertung, Tipps und Drehrad, creatin = Heute bei der Creatin-Karte, plaene = „Meine Pläne“, ablauf = Heute mit Ablauf-Warnung (App läuft in 20 h ab), aufwaermen = Oberkörper A frisch gestartet mit Scheiben/Aufwärmsätzen/Notiz, deload = Heute mit Deload-Vorschlag),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -202,3 +202,12 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
     - `Support/PlanSchedule.swift` (getestet in `PlanScheduleTests`): Tage mit Wochentagen wie bisher; Tage ohne Wochentage = flexibel, reihum
       (nach dem zuletzt trainierten der nächste) → Heute zeigt „Als Nächstes“.
     - Eigene Übungen im Übungs-Picker (`CustomExerciseEditorView`, key `custom_<uuid>`).
+17. ✅ (v1.6) Mahlzeiten wiederholen, Scheiben-Rechner, Übungsnotizen, Deload:
+    - `MealTemplate`/`MealTemplateItem` (neue Modelle) + `Support/MealRepeat.swift` (getestet in `MealRepeatTests`): „Wie gestern“ (ohne Creatin)
+      und gespeicherte Mahlzeiten. Ernährung › Mahlzeit: Chips bei leerer Mahlzeit + „…“-Menü (speichern/eintragen); Essen hinzufügen › „Gespeicherte Mahlzeiten“.
+    - `Support/GymMath.swift` (getestet in `GymMathTests`): `PlateCalculator` (Scheiben je Seite, Stange per `@AppStorage(barWeightKg)`),
+      `WarmupPlanner` (Stange ×10, dann ~40/60/80 %), `Deload` (Vorschlag ab 6 harten Wochen am Stück bzw. 4 + ≥ 2 Stillstände; Woche = ½ Sätze, −10 % Gewicht;
+      Zustand in UserDefaults `deloadUntil`/`deloadSnoozedUntil`/`deloadLastEnd`). `WorkoutSession.isDeload` – zählt nicht für Vorschläge/Stillstand.
+      Live-Training: Scheiben-Zeile (Langhantel), aufklappbare Aufwärmsätze (nur Grundübungen, nicht gespeichert), Deload-Hinweis.
+      Heute: `DeloadCard` (Vorschlag/aktiv), Training-Menü: Deload starten/beenden.
+    - `Exercise.userNote`: Notiz je Übung (Live-Training …-Menü, Info-Blatt). Sicherung: `exerciseNotes`, `mealTemplates`, `Session.isDeload` (optional).

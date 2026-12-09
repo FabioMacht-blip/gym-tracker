@@ -15,6 +15,11 @@ struct LiveWorkoutView: View {
     @State private var showsPicker = false
     @State private var infoExercise: Exercise?
     @State private var historyExercise: Exercise?
+    @State private var noteExercise: Exercise?
+    @State private var noteDraft = ""
+    @State private var openWarmups: Set<Int> = []
+    @State private var doneWarmups: Set<String> = []
+    @AppStorage(PlateCalculator.barKey) private var barWeight = PlateCalculator.defaultBar
     @FocusState private var focusedField: SetField?
 
     private var sets: [SetEntry] { session.sets ?? [] }
@@ -40,6 +45,9 @@ struct LiveWorkoutView: View {
             ScrollView {
                 VStack(spacing: Spacing.l) {
                     header
+                    if session.isDeload {
+                        deloadNote
+                    }
                     if orders.isEmpty {
                         EmptyStateView(
                             icon: "dumbbell.fill",
@@ -135,9 +143,27 @@ struct LiveWorkoutView: View {
                         }
                 }
             }
+            .alert(noteExercise.map { "Notiz: \($0.name)" } ?? "Notiz", isPresented: Binding(
+                get: { noteExercise != nil },
+                set: { if !$0 { noteExercise = nil } }
+            )) {
+                TextField("z. B. Sitz Stufe 4, Griff eng", text: $noteDraft)
+                Button("Abbrechen", role: .cancel) { noteExercise = nil }
+                if !(noteExercise?.userNote.isEmpty ?? true) {
+                    Button("Löschen", role: .destructive) { saveNote("") }
+                }
+                Button("Speichern") { saveNote(noteDraft) }
+            } message: {
+                Text("Erscheint ab jetzt bei jedem Training mit dieser Übung.")
+            }
             .onAppear {
                 loadHints()
                 if !DemoData.isEnabled { RestTimer.requestPermission() }
+                if UserDefaults.standard.string(forKey: "initialTab") == "aufwaermen", let first = orders.first {
+                    // Screenshot: Aufwärmsätze der ersten Übung aufgeklappt, der erste erledigt.
+                    openWarmups.insert(first)
+                    doneWarmups.insert("\(first)-0")
+                }
             }
             .onDisappear { timer.stop() }
         }
@@ -220,6 +246,11 @@ struct LiveWorkoutView: View {
                 Menu {
                     if let exercise {
                         Button {
+                            editNote(exercise)
+                        } label: {
+                            Label(exercise.userNote.isEmpty ? "Notiz hinzufügen" : "Notiz bearbeiten", systemImage: "note.text")
+                        }
+                        Button {
                             infoExercise = exercise
                         } label: {
                             Label("Ausführung", systemImage: "info.circle")
@@ -243,6 +274,10 @@ struct LiveWorkoutView: View {
                         .foregroundStyle(Theme.textSecondary)
                         .frame(width: 36, height: 36)
                 }
+            }
+
+            if let exercise {
+                exerciseExtras(exercise, sets: exerciseSets, order: order, allDone: allDone)
             }
 
             if let hint = suggestions[order] {
@@ -303,7 +338,178 @@ struct LiveWorkoutView: View {
         }
     }
 
+    // MARK: Deload, Scheiben, Aufwärmen
+
+    private var deloadNote: some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            Image(systemName: "leaf.fill")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Theme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Deload-Woche")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("Weniger Sätze, ca. 10 % leichter. Sauber und locker trainieren – nicht bis zum Muskelversagen.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .card()
+    }
+
+    @ViewBuilder
+    private func exerciseExtras(_ exercise: Exercise, sets exerciseSets: [SetEntry], order: Int, allDone: Bool) -> some View {
+        if !exercise.userNote.isEmpty {
+            Button {
+                editNote(exercise)
+            } label: {
+                Label(exercise.userNote, systemImage: "note.text")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent2)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.m)
+                    .padding(.vertical, Spacing.s)
+                    .background(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(Theme.accent2.opacity(0.12)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Notiz bearbeiten")
+        }
+        if !exercise.isTimed {
+            let working = workingWeight(exerciseSets)
+            if exercise.equipment == .barbell, working > 0, let plates = PlateCalculator.plates(for: working, bar: barWeight) {
+                platesRow(plates)
+            }
+            if exercise.isCompound, !allDone {
+                let warmups = WarmupPlanner.sets(working: working, equipment: exercise.equipment, bar: barWeight)
+                if !warmups.isEmpty {
+                    warmupSection(order: order, sets: warmups, isBarbell: exercise.equipment == .barbell)
+                }
+            }
+        }
+    }
+
+    /// Arbeitsgewicht: erster offener Satz, sonst der schwerste.
+    private func workingWeight(_ sets: [SetEntry]) -> Double {
+        sets.first(where: { !$0.isDone })?.weightKg ?? sets.map(\.weightKg).max() ?? 0
+    }
+
+    private func platesRow(_ result: PlateCalculator.Result) -> some View {
+        HStack(spacing: Spacing.s) {
+            PlateStack(plates: result.perSide)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Pro Seite")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Theme.textTertiary)
+                Text(PlateCalculator.text(result.perSide))
+                    .font(.number(15, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                if !result.isExact {
+                    Text("Nicht genau legbar – \(Fmt.weight(result.loaded)) kg")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.streak)
+                }
+            }
+            Spacer(minLength: 0)
+            Menu {
+                Picker("Stange", selection: $barWeight) {
+                    ForEach(PlateCalculator.barOptions, id: \.weight) { option in
+                        Text(option.title).tag(option.weight)
+                    }
+                }
+            } label: {
+                Text("Stange \(Fmt.weight(result.bar)) kg")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, Spacing.s + 2)
+                    .padding(.vertical, Spacing.xs + 2)
+                    .background(Capsule().fill(Theme.cardRaised))
+            }
+        }
+    }
+
+    private func warmupSection(order: Int, sets: [WarmupSet], isBarbell: Bool) -> some View {
+        let isOpen = openWarmups.contains(order)
+        let done = sets.indices.filter { doneWarmups.contains("\(order)-\($0)") }.count
+        return VStack(alignment: .leading, spacing: Spacing.s) {
+            Button {
+                Haptics.selection()
+                withAnimation(.snappy) {
+                    if isOpen { openWarmups.remove(order) } else { openWarmups.insert(order) }
+                }
+            } label: {
+                HStack(spacing: Spacing.s) {
+                    Image(systemName: "flame.fill")
+                        .foregroundStyle(Theme.streak)
+                    Text("Aufwärmen")
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(done > 0 ? "\(done) / \(sets.count)" : "\(sets.count) Sätze")
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.textTertiary)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+                .font(.subheadline.weight(.semibold))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isOpen {
+                ForEach(Array(sets.enumerated()), id: \.offset) { index, warmup in
+                    let id = "\(order)-\(index)"
+                    let isDone = doneWarmups.contains(id)
+                    Button {
+                        Haptics.tap()
+                        withAnimation(.snappy) {
+                            if isDone { doneWarmups.remove(id) } else { doneWarmups.insert(id) }
+                        }
+                    } label: {
+                        HStack(spacing: Spacing.m) {
+                            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 20))
+                                .foregroundStyle(isDone ? Theme.accent : Theme.textTertiary)
+                            Text("\(Fmt.weight(warmup.weight)) kg × \(warmup.reps)")
+                                .font(.number(16, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Spacer()
+                            if isBarbell, let plates = PlateCalculator.plates(for: warmup.weight, bar: barWeight) {
+                                Text(plates.perSide.isEmpty ? "leere Stange" : "je Seite \(PlateCalculator.text(plates.perSide))")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .opacity(isDone ? 0.6 : 1)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                Text("Zählen nicht als Arbeitssätze. Kurze Pausen (ca. 1 min).")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textTertiary)
+            }
+        }
+        .padding(Spacing.m)
+        .background(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).fill(Theme.cardRaised.opacity(0.6)))
+    }
+
     // MARK: Aktionen
+
+    private func editNote(_ exercise: Exercise) {
+        noteDraft = exercise.userNote
+        noteExercise = exercise
+    }
+
+    private func saveNote(_ text: String) {
+        guard let exercise = noteExercise else { return }
+        exercise.userNote = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        try? context.save()
+        Haptics.success()
+        noteExercise = nil
+    }
 
     private func isLastOpenSet(_ set: SetEntry) -> Bool {
         sets.filter { !$0.isDone }.count == 1 && !set.isDone
@@ -512,6 +718,51 @@ struct RestTimerBar: View {
     }
 }
 
+/// Scheiben einer Hantelseite, maßstäblich nach Gewicht (schwerste innen).
+struct PlateStack: View {
+    let plates: [Double]
+
+    var body: some View {
+        HStack(spacing: 2) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Theme.textTertiary)
+                .frame(width: 10, height: 6)
+            ForEach(Array(plates.enumerated()), id: \.offset) { _, plate in
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(color(plate))
+                    .frame(width: plate >= 10 ? 7 : 5, height: height(plate))
+            }
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Theme.textTertiary)
+                .frame(width: 8, height: 6)
+        }
+        .frame(height: 44)
+        .accessibilityHidden(true)
+    }
+
+    private func height(_ plate: Double) -> CGFloat {
+        switch plate {
+        case 20...: 44
+        case 15..<20: 38
+        case 10..<15: 32
+        case 5..<10: 24
+        case 2.5..<5: 18
+        default: 14
+        }
+    }
+
+    /// Farben nach Wettkampf-Konvention (25 rot, 20 blau, 15 gelb, 10 grün), kleine grau.
+    private func color(_ plate: Double) -> Color {
+        switch plate {
+        case 25: Color(red: 0.86, green: 0.27, blue: 0.27)
+        case 20: Color(red: 0.25, green: 0.47, blue: 0.85)
+        case 15: Color(red: 0.93, green: 0.76, blue: 0.24)
+        case 10: Color(red: 0.30, green: 0.68, blue: 0.40)
+        default: Theme.textSecondary
+        }
+    }
+}
+
 /// Kurzinfo zur Ausführung einer Übung.
 struct ExerciseInfoSheet: View {
     let exercise: Exercise
@@ -536,6 +787,11 @@ struct ExerciseInfoSheet: View {
             FlowLayout(spacing: Spacing.xs + 2) {
                 ForEach(exercise.primaryMuscles) { MuscleChip(muscle: $0) }
                 ForEach(exercise.secondaryMuscles) { MuscleChip(muscle: $0, isPrimary: false) }
+            }
+            if !exercise.userNote.isEmpty {
+                Label(exercise.userNote, systemImage: "note.text")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.accent2)
             }
             if !exercise.instructions.isEmpty {
                 Label(exercise.instructions, systemImage: "lightbulb.fill")

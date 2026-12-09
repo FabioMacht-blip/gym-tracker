@@ -25,6 +25,9 @@ struct TodayView: View {
     @State private var celebrating: [Badge] = []
     @State private var recap: MonthRecap?
     @AppStorage(BadgeSeenStore.key) private var seenBadges = ""
+    @AppStorage(Deload.untilKey) private var deloadUntil: Double = 0
+    @AppStorage(Deload.snoozeKey) private var deloadSnooze: Double = 0
+    @AppStorage(Deload.lastEndKey) private var deloadLastEnd: Double = 0
 
     private var snapshot: MotivationSnapshot {
         MotivationSnapshot(now: AppClock.now, sessions: sessions, profile: profiles.first, meals: meals, water: water)
@@ -93,6 +96,30 @@ struct TodayView: View {
                     } else {
                         heroCard(model)
                     }
+                    if let mode = deloadMode {
+                        DeloadCard(
+                            mode: mode,
+                            onStart: {
+                                withAnimation(.snappy) {
+                                    Deload.start(now: AppClock.now)
+                                    deloadUntil = UserDefaults.standard.double(forKey: Deload.untilKey)
+                                }
+                            },
+                            onLater: {
+                                withAnimation(.snappy) {
+                                    Deload.snooze(now: AppClock.now)
+                                    deloadSnooze = UserDefaults.standard.double(forKey: Deload.snoozeKey)
+                                }
+                            },
+                            onStop: {
+                                withAnimation(.snappy) {
+                                    Deload.stop(now: AppClock.now)
+                                    deloadUntil = 0
+                                }
+                            }
+                        )
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                     StreakCard(streak: snapshot.streak, weekDays: model.weekDays)
                     ChallengeCard(challenge: snapshot.challenge, daysLeft: daysLeftInMonth)
                     monthCard(model)
@@ -158,6 +185,28 @@ struct TodayView: View {
                 }
             }
         }
+    }
+
+    // MARK: Deload
+
+    /// Läuft eine Deload-Woche, oder ist eine sinnvoll? (Im Demo-Modus nur für den Screenshot `deload`.)
+    private var deloadMode: DeloadCard.Mode? {
+        let now = AppClock.now
+        if deloadUntil > now.timeIntervalSince1970 {
+            return .active(until: Date(timeIntervalSince1970: deloadUntil))
+        }
+        if DemoData.isEnabled, UserDefaults.standard.string(forKey: "initialTab") != "deload" { return nil }
+        let finished = sessions.filter { $0.endDate != nil && !$0.isDeload }
+        let since = deloadLastEnd > 0 ? Date(timeIntervalSince1970: deloadLastEnd) : nil
+        let streak = Deload.hardWeekStreak(trainingDates: finished.map(\.startDate), since: since, now: now)
+        guard streak >= Deload.weeksWithPlateaus else { return nil }
+        var plateaus = 0
+        if streak < Deload.weeksForAdvice {
+            let histories = ExerciseHistoryEngine.histories(SessionLog.logs(from: finished, now: now))
+            plateaus = PlateauDetector.insights(histories, now: now).count
+        }
+        let snoozed = deloadSnooze > 0 ? Date(timeIntervalSince1970: deloadSnooze) : nil
+        return Deload.advice(streak: streak, plateaus: plateaus, now: now, activeUntil: nil, snoozedUntil: snoozed).map { .advice($0) }
     }
 
     // MARK: Creatin

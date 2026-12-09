@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TrainingView: View {
     @Query(filter: #Predicate<WorkoutPlan> { $0.isActive }) private var activePlans: [WorkoutPlan]
+    @AppStorage(Deload.untilKey) private var deloadUntil: Double = 0
     @Query private var allPlans: [WorkoutPlan]
     @Query(sort: \WorkoutSession.startDate, order: .reverse) private var sessions: [WorkoutSession]
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
@@ -175,6 +176,23 @@ struct TrainingView: View {
                     showsWizard = true
                 } label: {
                     Label("Plan vom Assistenten", systemImage: "wand.and.stars")
+                }
+                Divider()
+                if deloadUntil > AppClock.now.timeIntervalSince1970 {
+                    Button {
+                        Deload.stop()
+                        deloadUntil = 0
+                    } label: {
+                        Label("Deload-Woche beenden", systemImage: "leaf.arrow.triangle.circlepath")
+                    }
+                } else {
+                    Button {
+                        Deload.start()
+                        deloadUntil = UserDefaults.standard.double(forKey: Deload.untilKey)
+                        Haptics.success()
+                    } label: {
+                        Label("Deload-Woche starten", systemImage: "leaf")
+                    }
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
