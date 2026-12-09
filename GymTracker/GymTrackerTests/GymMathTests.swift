@@ -27,6 +27,7 @@ final class GymMathTests: XCTestCase {
         XCTAssertEqual(PlateCalculator.text([25, 25, 10]), "2 × 25 + 10")
         XCTAssertEqual(PlateCalculator.text([20, 2.5]), "20 + 2,5")
         XCTAssertEqual(PlateCalculator.text([]), "nur Stange")
+        XCTAssertEqual(PlateCalculator.text([25, 1.25]), "25 + 1,25")
     }
 
     // MARK: Aufwärmen

@@ -407,7 +407,7 @@ struct LiveWorkoutView: View {
                     .font(.number(15, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                 if !result.isExact {
-                    Text("Nicht genau legbar – \(Fmt.weight(result.loaded)) kg")
+                    Text("Nicht genau legbar – \(PlateCalculator.format(result.loaded)) kg")
                         .font(.caption2)
                         .foregroundStyle(Theme.streak)
                 }

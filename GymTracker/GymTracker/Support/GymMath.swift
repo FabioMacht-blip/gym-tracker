@@ -46,6 +46,12 @@ enum PlateCalculator {
         return Result(perSide: result, bar: bar, remainder: max(0, (side * 2 * 100).rounded() / 100))
     }
 
+    /// Scheibengewicht mit nötigen Nachkommastellen: „20“, „2,5“, „1,25“.
+    static func format(_ plate: Double) -> String {
+        let tenths = plate * 10
+        return Fmt.number(plate, digits: abs(tenths - tenths.rounded()) < 0.001 ? (plate == plate.rounded() ? 0 : 1) : 2)
+    }
+
     /// „2 × 20 + 2,5“ bzw. „nur Stange“.
     static func text(_ plates: [Double]) -> String {
         guard !plates.isEmpty else { return "nur Stange" }
@@ -58,7 +64,7 @@ enum PlateCalculator {
                 count += 1
                 index += 1
             }
-            parts.append(count > 1 ? "\(count) × \(Fmt.weight(plate))" : Fmt.weight(plate))
+            parts.append(count > 1 ? "\(count) × \(format(plate))" : format(plate))
         }
         return parts.joined(separator: " + ")
     }

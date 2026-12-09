@@ -91,11 +91,6 @@ struct TodayView: View {
                             recap = pending
                         }
                     }
-                    if activePlans.isEmpty {
-                        noPlanCard
-                    } else {
-                        heroCard(model)
-                    }
                     if let mode = deloadMode {
                         DeloadCard(
                             mode: mode,
@@ -119,6 +114,11 @@ struct TodayView: View {
                             }
                         )
                         .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                    if activePlans.isEmpty {
+                        noPlanCard
+                    } else {
+                        heroCard(model)
                     }
                     StreakCard(streak: snapshot.streak, weekDays: model.weekDays)
                     ChallengeCard(challenge: snapshot.challenge, daysLeft: daysLeftInMonth)
