@@ -40,7 +40,7 @@ extension StatTrend {
 }
 
 /// „▲ +6 %“ / „▼ −3 %“ / „= 0 %“ / „Neu“.
-struct ChangeBadge: View {
+struct TrendBadge: View {
     let change: Double?
     var compact = false
 
@@ -157,7 +157,7 @@ struct SessionStatsSection: View {
                 }
                 Spacer(minLength: 0)
                 if stats.performanceChange != nil {
-                    ChangeBadge(change: stats.performanceChange)
+                    TrendBadge(change: stats.performanceChange)
                 }
             }
             if let previousDate = stats.previousDate {
@@ -184,7 +184,7 @@ struct SessionStatsSection: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: Spacing.s)
-                    ChangeBadge(change: item.change, compact: true)
+                    TrendBadge(change: item.change, compact: true)
                 }
             }
         }
@@ -212,7 +212,7 @@ struct SessionStatsSection: View {
                     .font(.number(12, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
             } else {
-                ChangeBadge(change: change, compact: true)
+                TrendBadge(change: change, compact: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -612,7 +612,7 @@ struct StatsOverviewView: View {
                     .lineLimit(2)
             }
             Spacer(minLength: 0)
-            if let badge { ChangeBadge(change: badge, compact: true) }
+            if let badge { TrendBadge(change: badge, compact: true) }
         }
     }
 
@@ -637,7 +637,7 @@ struct StatsOverviewView: View {
                                 .lineLimit(1)
                         }
                         Spacer(minLength: Spacing.s)
-                        ChangeBadge(change: point.change, compact: true)
+                        TrendBadge(change: point.change, compact: true)
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(Theme.textTertiary)
