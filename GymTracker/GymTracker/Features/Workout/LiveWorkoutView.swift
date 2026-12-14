@@ -177,22 +177,12 @@ struct LiveWorkoutView: View {
         }
     }
 
-    /// Screenshot-Modi `pause` und `abschluss` – erst wenn das Vollbild fertig eingeblendet ist.
+    /// Screenshot-Modus `pause` – erst wenn das Vollbild fertig eingeblendet ist.
     private func runScreenshotScenario() async {
-        let mode = UserDefaults.standard.string(forKey: "initialTab")
-        guard mode == "pause" || mode == "abschluss" else { return }
+        guard UserDefaults.standard.string(forKey: "initialTab") == "pause" else { return }
         try? await Task.sleep(nanoseconds: 1_500_000_000)
         let ordered = sets.sorted { ($0.exerciseOrder, $0.setNumber) < ($1.exerciseOrder, $1.setNumber) }
-        if mode == "abschluss", summary == nil {
-            // Alle Sätze erledigt (ca. 2:30 Abstand) → Zusammenfassung mit Statistik.
-            for (index, set) in ordered.enumerated() {
-                if set.weightKg == 0, set.exercise?.equipment != .bodyweight { set.weightKg = 40 }
-                set.isDone = true
-                set.completedAt = session.startDate.addingTimeInterval(Double(index + 1) * 150)
-            }
-            let end = session.startDate.addingTimeInterval(Double(ordered.count) * 150 + 240)
-            summary = WorkoutService.finish(session, in: context, now: end)
-        } else if mode == "pause", let first = ordered.first, !timer.isRunning {
+        if let first = ordered.first, !timer.isRunning {
             // Erster Satz erledigt, türkise Pause läuft.
             first.isDone = true
             first.completedAt = Date()

@@ -54,6 +54,14 @@ struct RootView: View {
     @State private var pendingStart = false
     @State private var route: QuickRoute?
     @State private var healthMessage: String?
+    /// Screenshot `abschluss`: Zusammenfassung eines frisch beendeten Trainings.
+    @State private var screenshotSummary: SummaryScreen?
+
+    struct SummaryScreen: Identifiable {
+        let id = UUID()
+        let session: WorkoutSession
+        let summary: WorkoutSummary
+    }
     private let showcaseOnly: Bool
 
     init() {
@@ -142,6 +150,9 @@ struct RootView: View {
                 LiveWorkoutView(session: session) { coordinator.presented = nil }
                     .environment(coordinator)
             }
+            .fullScreenCover(item: $screenshotSummary) { screen in
+                WorkoutSummaryView(session: screen.session, summary: screen.summary) { screenshotSummary = nil }
+            }
             .fullScreenCover(isPresented: $showsOnboarding) {
                 PlanWizardView(mode: .onboarding) { showsOnboarding = false }
                     .interactiveDismissDisabled()
@@ -184,7 +195,21 @@ struct RootView: View {
         switch initialTab {
         case "einrichtung":
             showsOnboarding = true
-        case "aufwaermen", "pause", "abschluss":
+        case "abschluss":
+            // Screenshot: Oberkörper A komplett abgehakt (ca. 2:30 Abstand) → Zusammenfassung mit Statistik.
+            let plans = (try? context.fetch(FetchDescriptor<WorkoutPlan>())) ?? []
+            guard let day = plans.first(where: \.isActive)?.sortedDays.first else { return }
+            let session = WorkoutService.start(day: day, in: context)
+            let ordered = (session.sets ?? []).sorted { ($0.exerciseOrder, $0.setNumber) < ($1.exerciseOrder, $1.setNumber) }
+            for (index, set) in ordered.enumerated() {
+                if set.weightKg == 0, set.exercise?.equipment != .bodyweight { set.weightKg = 40 }
+                set.isDone = true
+                set.completedAt = session.startDate.addingTimeInterval(Double(index + 1) * 150)
+            }
+            let end = session.startDate.addingTimeInterval(Double(ordered.count) * 150 + 240)
+            let summary = WorkoutService.finish(session, in: context, now: end)
+            screenshotSummary = SummaryScreen(session: session, summary: summary)
+        case "aufwaermen", "pause":
             // Screenshot: Oberkörper A (Bankdrücken) frisch gestartet – Scheiben, Aufwärmsätze, Notiz.
             let plans = (try? context.fetch(FetchDescriptor<WorkoutPlan>())) ?? []
             guard let day = plans.first(where: \.isActive)?.sortedDays.first else { return }
