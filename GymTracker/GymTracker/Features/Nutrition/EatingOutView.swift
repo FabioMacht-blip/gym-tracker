@@ -240,34 +240,34 @@ struct EatingOutDishView: View {
     }
 
     private var estimateCard: some View {
-        let total = total
+        let sum = total
         return VStack(alignment: .leading, spacing: Spacing.m) {
             Overline(text: "Geschätzt")
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("ca. \(Fmt.number(total.kcal))")
+                Text("ca. \(Fmt.number(sum.kcal))")
                     .font(.number(40, weight: .heavy))
-                    .contentTransition(.numericText(value: total.kcal))
+                    .contentTransition(.numericText(value: sum.kcal))
                 Text("kcal")
                     .font(.headline.weight(.bold))
             }
             .foregroundStyle(Theme.onAccent)
-            rangeBar(total)
+            rangeBar(sum)
             HStack(spacing: Spacing.s) {
-                macroChip("Protein", total.protein, Theme.protein)
-                macroChip("KH", total.carbs, Theme.carbs)
-                macroChip("Fett", total.fat, Theme.fat)
+                macroChip("Protein", sum.protein, Theme.protein)
+                macroChip("KH", sum.carbs, Theme.carbs)
+                macroChip("Fett", sum.fat, Theme.fat)
             }
         }
         .highlightCard()
-        .animation(.snappy, value: total)
+        .animation(.snappy, value: sum)
     }
 
-    private func rangeBar(_ total: DishEstimate) -> some View {
+    private func rangeBar(_ estimate: DishEstimate) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             GeometryReader { proxy in
                 let width = proxy.size.width
-                let span = max(total.high - total.low, 1)
-                let position = (total.kcal - total.low) / span
+                let span = max(estimate.high - estimate.low, 1)
+                let position = (estimate.kcal - estimate.low) / span
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.onAccent.opacity(0.15))
                     Capsule().fill(Theme.onAccent.opacity(0.35))
@@ -280,11 +280,11 @@ struct EatingOutDishView: View {
             }
             .frame(height: 14)
             HStack {
-                Text("\(Fmt.number(total.low)) kcal")
+                Text("\(Fmt.number(estimate.low)) kcal")
                 Spacer()
                 Text("wahrscheinlich dazwischen (±\(Int((dish.spread * 100).rounded())) %)")
                 Spacer()
-                Text("\(Fmt.number(total.high)) kcal")
+                Text("\(Fmt.number(estimate.high)) kcal")
             }
             .font(.caption2.weight(.semibold))
             .foregroundStyle(Theme.onAccent.opacity(0.7))
