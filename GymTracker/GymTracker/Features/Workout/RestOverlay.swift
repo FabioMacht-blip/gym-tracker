@@ -5,8 +5,6 @@ import SwiftUI
 struct RestOverlay: View {
     let timer: RestTimer
     @State private var didNotify = false
-    @State private var breathe = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
@@ -59,10 +57,6 @@ struct RestOverlay: View {
             if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
             if !Task.isCancelled, timer.endDate == end { timer.stop() }
         }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 4).repeatForever(autoreverses: true)) { breathe = true }
-        }
         .accessibilityAddTraits(.isModal)
     }
 
@@ -94,7 +88,6 @@ struct RestOverlay: View {
         ZStack {
             Circle()
                 .fill(Theme.onAccent.opacity(0.06))
-                .scaleEffect(breathe ? 1.04 : 0.97)
             Circle()
                 .stroke(Theme.onAccent.opacity(0.12), lineWidth: 14)
             Circle()
