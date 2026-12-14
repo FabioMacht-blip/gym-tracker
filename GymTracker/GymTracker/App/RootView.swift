@@ -61,7 +61,7 @@ struct RootView: View {
         initialTab = initial
         _selection = State(initialValue: AppTab(rawValue: ["koerper", "galerie", "uebung", "rekorde", "muskel", "ernaehrungsverlauf", "koerperverlauf"].contains(initial) ? "fortschritt" : (initial == "plaene" ? "training" : initial)) ?? .today)
         _showsQuickAdd = State(initialValue: initial == "schnell")
-        _route = State(initialValue: ["essen", "bewertung"].contains(initial) ? .searchFood : (initial == "foto" ? .photoFood : nil))
+        _route = State(initialValue: ["essen", "bewertung", "auswaerts"].contains(initial) ? .searchFood : (initial == "foto" ? .photoFood : nil))
         showcaseOnly = initial == "showcase"
     }
 
@@ -184,7 +184,7 @@ struct RootView: View {
         switch initialTab {
         case "einrichtung":
             showsOnboarding = true
-        case "aufwaermen":
+        case "aufwaermen", "pause", "abschluss":
             // Screenshot: Oberkörper A (Bankdrücken) frisch gestartet – Scheiben, Aufwärmsätze, Notiz.
             let plans = (try? context.fetch(FetchDescriptor<WorkoutPlan>())) ?? []
             guard let day = plans.first(where: \.isActive)?.sortedDays.first else { return }

@@ -10,6 +10,10 @@ struct PhotoFoodView: View {
     var onChoose: (FoodItem, Double?) -> Void
     /// Unbekannt → selbst anlegen.
     var onCreate: (String) -> Void
+    /// Restaurant-Gericht gewählt → schätzen mit Portion und Spanne.
+    var onDish: ((RestaurantDish) -> Void)?
+    /// Liste aller Restaurant-Gerichte öffnen.
+    var onEatingOut: (() -> Void)?
 
     @Query(sort: \FoodItem.name) private var foods: [FoodItem]
 
@@ -55,6 +59,9 @@ struct PhotoFoodView: View {
                     }
                     if !result.guesses.isEmpty {
                         guessesCard(result.guesses)
+                    }
+                    if result.label == nil, onDish != nil {
+                        restaurantCard(result.guesses)
                     }
                     askCard(result)
                 }
@@ -278,6 +285,43 @@ struct PhotoFoodView: View {
                 .font(.caption)
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        .card()
+    }
+
+    /// Fotos von Restaurant-Essen werden oft falsch erkannt – hier die passenden Gerichte mit Spanne.
+    private func restaurantCard(_ guesses: [FoodGuess]) -> some View {
+        var related: [RestaurantDish] = []
+        for guess in guesses {
+            for dish in EatingOut.related(toPhotoGuess: guess.name) where !related.contains(dish) {
+                related.append(dish)
+            }
+        }
+        let shown = Array(related.prefix(4))
+        return VStack(alignment: .leading, spacing: Spacing.s) {
+            SectionHeader(title: "Im Restaurant gegessen?")
+            Text(shown.isEmpty
+                 ? "Bei Restaurant-Essen sieht die Kamera nicht, was drin ist. Wähle das Gericht aus der Liste – mit ehrlicher Spanne."
+                 : "Passende Restaurant-Gerichte mit Durchschnittswerten:")
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(shown) { dish in
+                Button {
+                    Haptics.tap()
+                    onDish?(dish)
+                } label: {
+                    DishRow(dish: dish)
+                }
+                .buttonStyle(.plain)
+            }
+            Button {
+                Haptics.tap()
+                onEatingOut?()
+            } label: {
+                Label("Alle Restaurant-Gerichte", systemImage: "fork.knife")
+            }
+            .buttonStyle(SecondaryButtonStyle(tint: Theme.accent))
         }
         .card()
     }

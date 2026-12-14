@@ -24,6 +24,10 @@ struct SessionLog: Equatable {
     var sets: [SetLog]
     /// Training aus einer Deload-Woche (zählt nicht für Stillstand).
     var isDeload: Bool = false
+    /// Dauer des Trainings (Start bis Ende), falls bekannt.
+    var duration: TimeInterval? = nil
+    /// Abstände zwischen zwei abgehakten Sätzen (Pause + Satz), nur plausible Werte.
+    var restTimes: [TimeInterval] = []
 
     /// Gewichtete Sätze pro Muskel (primär 1, sekundär 0,5).
     var muscleSets: [Muscle: Double] {
@@ -67,8 +71,19 @@ extension SessionLog {
                     secondary: muscles.secondary
                 )
             },
-            isDeload: session.isDeload
+            isDeload: session.isDeload,
+            duration: session.duration,
+            restTimes: Self.gaps(done.compactMap(\.completedAt))
         )
+    }
+
+    /// Abstände zwischen abgehakten Sätzen: 15 s bis 10 min (länger = Unterbrechung, kürzer = nachgetragen).
+    static func gaps(_ times: [Date]) -> [TimeInterval] {
+        let sorted = times.sorted()
+        guard sorted.count > 1 else { return [] }
+        return zip(sorted, sorted.dropFirst())
+            .map { pair in pair.1.timeIntervalSince(pair.0) }
+            .filter { gap in gap >= 15 && gap <= 600 }
     }
 
     /// Nur abgeschlossene Trainings bis `now`, älteste zuerst.

@@ -24,6 +24,7 @@ struct WorkoutSummaryView: View {
     var body: some View {
         let snapshot = snapshot
         let newBadges = snapshot.earned(since: session.startDate)
+        let stats = WorkoutStatsEngine.stats(for: SessionLog(session), history: SessionLog.logs(from: sessions, now: .distantFuture))
         ScrollView {
             VStack(spacing: Spacing.l) {
                 VStack(spacing: Spacing.s) {
@@ -47,6 +48,8 @@ struct WorkoutSummaryView: View {
                     StatTile(icon: "checkmark.circle.fill", title: "Sätze", value: "\(summary.sets)", tint: Theme.protein)
                     StatTile(icon: "star.fill", title: "XP verdient", value: "+\(summary.xp)", tint: Theme.gold)
                 }
+
+                SessionStatsSection(stats: stats)
 
                 progressCard(snapshot)
 

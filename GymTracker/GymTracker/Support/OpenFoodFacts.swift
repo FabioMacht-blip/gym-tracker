@@ -38,7 +38,7 @@ enum OpenFoodFacts {
         guard (6...14).contains(barcode.count) else { throw ProductLookupError.invalidBarcode }
         var components = URLComponents(string: "https://world.openfoodfacts.org/api/v2/product/\(barcode).json")!
         components.queryItems = [
-            URLQueryItem(name: "fields", value: "product_name,product_name_de,generic_name_de,brands,quantity,serving_quantity,nutrition_data_per,nutriments"),
+            URLQueryItem(name: "fields", value: "product_name,product_name_de,generic_name_de,brands,quantity,product_quantity_unit,serving_quantity,nutrition_data_per,categories_tags,nutriments"),
             URLQueryItem(name: "lc", value: "de")
         ]
         var request = URLRequest(url: components.url!, timeoutInterval: 12)
@@ -79,7 +79,10 @@ enum OpenFoodFacts {
 
         let per = (product["nutrition_data_per"] as? String ?? "").lowercased()
         let quantity = (product["quantity"] as? String ?? "").lowercased()
-        let isLiquid = per.contains("ml") || isLiquidQuantity(quantity)
+        let quantityUnit = (product["product_quantity_unit"] as? String ?? "").lowercased()
+        let categories = (product["categories_tags"] as? [String]) ?? []
+        let isLiquid = per.contains("ml") || quantityUnit == "ml" || isLiquidQuantity(quantity)
+            || isBeverage(categories: categories) || looksLikeDrink(name)
 
         let serving = number(product["serving_quantity"]).flatMap { $0 > 0 ? $0 : nil }
 
@@ -96,12 +99,30 @@ enum OpenFoodFacts {
         )
     }
 
-    /// „500 ml“, „1,5 l“, „33cl“ → Getränk.
+    /// „500 ml“, „1,5 l“, „33cl“, „6 x 0,5 l“, „1,0 l PET“ → Getränk.
     static func isLiquidQuantity(_ text: String) -> Bool {
-        let cleaned = text.replacingOccurrences(of: " ", with: "")
-        guard let unitStart = cleaned.firstIndex(where: { $0.isLetter }) else { return false }
-        let unit = cleaned[unitStart...]
-        return unit.hasPrefix("ml") || unit.hasPrefix("cl") || unit.hasPrefix("dl") || unit == "l"
+        let lower = text.lowercased()
+        return lower.range(of: #"[0-9]\s*(ml|cl|dl|l|liter|litre)(?![a-zäöü])"#, options: .regularExpression) != nil
+    }
+
+    /// Kategorien von Open Food Facts: Getränke, aber kein Pulver zum Anrühren.
+    static func isBeverage(categories: [String]) -> Bool {
+        let tags = Set(categories.map { $0.lowercased() })
+        let drink = tags.contains("en:beverages") || tags.contains("en:drinks") || tags.contains("en:waters")
+            || tags.contains("en:sodas") || tags.contains("en:juices") || tags.contains("en:carbonated-drinks")
+        let powder = tags.contains { $0.contains("powder") || $0.contains("beverage-preparations") || $0.contains("dried") }
+        return drink && !powder
+    }
+
+    /// Name verrät ein Getränk („Cola Mix“, „Apfelschorle“, „Eistee Pfirsich“).
+    static func looksLikeDrink(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        guard !lower.contains("pulver"), !lower.contains("bonbon"), !lower.contains("gummi") else { return false }
+        let words = lower.split(whereSeparator: { !$0.isLetter }).map(String.init)
+        let wordHits: Set<String> = ["cola", "limo", "drink", "getränk", "bier", "radler", "spezi", "tonic",
+                                     "smoothie", "mate", "wasser", "saft"]
+        let suffixes = ["schorle", "limonade", "saft", "nektar", "wasser", "eistee", "getränk", "drink"]
+        return words.contains { word in wordHits.contains(word) || suffixes.contains { word.hasSuffix($0) } }
     }
 
     private static func number(_ value: Any?) -> Double? {

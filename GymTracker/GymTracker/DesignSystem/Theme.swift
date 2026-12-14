@@ -92,6 +92,8 @@ enum Theme {
     static let fat = Color(light: 0xE5468A, dark: 0xFF5FA2)
     static let calories = Color(light: 0xE5482E, dark: 0xFF5A3C)
     static let water = Color(light: 0x0AA5D8, dark: 0x3FD4FF)
+    /// Pausen-Bildschirm zwischen Sätzen (Türkis, Wunsch des Nutzers) – darauf dunkle Schrift (`onAccent`).
+    static let rest = Color(light: 0x2CCBBB, dark: 0x40DCCB)
 
     // Erholung
     static let recoveryFresh = accent

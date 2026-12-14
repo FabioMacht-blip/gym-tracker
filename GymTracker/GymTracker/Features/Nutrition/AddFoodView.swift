@@ -26,6 +26,8 @@ struct AddFoodView: View {
         case photo
         case amount(FoodItem)
         case estimate(FoodItem, Double)
+        case eatingOut(String)
+        case dish(RestaurantDish)
     }
 
     private struct NewFoodRequest: Identifiable {
@@ -91,12 +93,18 @@ struct AddFoodView: View {
                                 path.append(Route.amount(food))
                             }
                         },
-                        onCreate: { name in newFood = NewFoodRequest(name: name) }
+                        onCreate: { name in newFood = NewFoodRequest(name: name) },
+                        onDish: { dish in path.append(Route.dish(dish)) },
+                        onEatingOut: { path.append(Route.eatingOut("")) }
                     )
                 case .amount(let food):
                     FoodAmountView(food: food, initialMealType: mealType, day: day) { dismiss() }
                 case .estimate(let food, let amount):
                     FoodAmountView(food: food, initialMealType: mealType, day: day, initialAmount: amount) { dismiss() }
+                case .eatingOut(let initialQuery):
+                    EatingOutView(initialQuery: initialQuery) { dish in path.append(Route.dish(dish)) }
+                case .dish(let dish):
+                    EatingOutDishView(dish: dish, initialMealType: mealType, day: day) { dismiss() }
                 }
             }
             .sheet(item: $newFood) { request in
@@ -114,6 +122,11 @@ struct AddFoodView: View {
                 } else if startsWithPhoto, !didAutoOpenScanner {
                     didAutoOpenScanner = true
                     path.append(Route.photo)
+                } else if UserDefaults.standard.string(forKey: "initialTab") == "auswaerts", !didAutoOpenScanner {
+                    // Screenshot: Döner geschätzt, mit Spanne, Extra-Soße und Handregeln.
+                    didAutoOpenScanner = true
+                    path.append(Route.eatingOut(""))
+                    if let doener = EatingOut.dish(named: "Döner Kebab") { path.append(Route.dish(doener)) }
                 } else if UserDefaults.standard.string(forKey: "initialTab") == "bewertung", !didAutoOpenScanner {
                     // Screenshot: gescanntes Müsli mit Muskelaufbau-Bewertung, Tipps und Drehrad.
                     didAutoOpenScanner = true
@@ -128,20 +141,52 @@ struct AddFoodView: View {
 
     private var actionsSection: some View {
         Section {
-            HStack(spacing: Spacing.s) {
-                actionTile("Scannen", icon: "barcode.viewfinder", tint: Theme.accent) {
-                    path.append(Route.scanner)
+            VStack(spacing: Spacing.s) {
+                HStack(spacing: Spacing.s) {
+                    actionTile("Scannen", icon: "barcode.viewfinder", tint: Theme.accent) {
+                        path.append(Route.scanner)
+                    }
+                    actionTile("Foto", icon: "camera.viewfinder", tint: Theme.accent2) {
+                        path.append(Route.photo)
+                    }
+                    actionTile("Selbst anlegen", icon: "square.and.pencil", tint: Theme.carbs) {
+                        newFood = NewFoodRequest(name: query)
+                    }
                 }
-                actionTile("Foto", icon: "camera.viewfinder", tint: Theme.accent2) {
-                    path.append(Route.photo)
-                }
-                actionTile("Selbst anlegen", icon: "square.and.pencil", tint: Theme.carbs) {
-                    newFood = NewFoodRequest(name: query)
-                }
+                eatingOutButton
             }
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         }
+    }
+
+    private var eatingOutButton: some View {
+        Button {
+            Haptics.tap()
+            path.append(Route.eatingOut(query))
+        } label: {
+            HStack(spacing: Spacing.m) {
+                IllustrationTile(.cutlery, size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Auswärts gegessen")
+                        .font(.system(.headline, design: .default, weight: .bold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("Restaurant-Gericht schätzen – Döner, Pizza, Sushi …")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .padding(Spacing.m)
+            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card))
+            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Theme.stroke))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle())
     }
 
     private var savedMeals: [MealTemplate] {

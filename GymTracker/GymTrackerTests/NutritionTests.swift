@@ -63,6 +63,28 @@ final class NutritionTests: XCTestCase {
         XCTAssertTrue(OpenFoodFacts.isLiquidQuantity("33cl"))
         XCTAssertFalse(OpenFoodFacts.isLiquidQuantity("500 g"))
         XCTAssertFalse(OpenFoodFacts.isLiquidQuantity(""))
+        XCTAssertTrue(OpenFoodFacts.isLiquidQuantity("6 x 0,5 l"))
+        XCTAssertTrue(OpenFoodFacts.isLiquidQuantity("1,0 L PET"))
+        XCTAssertFalse(OpenFoodFacts.isLiquidQuantity("1 kg"))
+    }
+
+    func testDrinkDetectionByCategoryAndName() throws {
+        // Cola Mix: Werte pro 100 g, Menge ohne Einheit – erkannt über Kategorie bzw. Namen.
+        let json = """
+        {"status": 1, "product": {"product_name": "Cola Mix", "brands": "Adelholzener", "quantity": "0.5",
+         "nutrition_data_per": "100g", "categories_tags": ["en:beverages", "en:carbonated-drinks"],
+         "nutriments": {"energy-kcal_100g": 21, "carbohydrates_100g": 5}}}
+        """
+        let product = try XCTUnwrap(OpenFoodFacts.parse(Data(json.utf8), barcode: "4005906000000"))
+        XCTAssertTrue(product.isLiquid)
+
+        XCTAssertTrue(OpenFoodFacts.looksLikeDrink("Cola Mix"))
+        XCTAssertTrue(OpenFoodFacts.looksLikeDrink("Apfelschorle naturtrüb"))
+        XCTAssertTrue(OpenFoodFacts.looksLikeDrink("Mineralwasser still"))
+        XCTAssertFalse(OpenFoodFacts.looksLikeDrink("Wassermelone"))
+        XCTAssertFalse(OpenFoodFacts.looksLikeDrink("Saftschinken"))
+        XCTAssertFalse(OpenFoodFacts.looksLikeDrink("Protein Pudding"))
+        XCTAssertFalse(OpenFoodFacts.isBeverage(categories: ["en:beverages", "en:beverage-preparations", "en:instant-powders"]))
     }
 
     func testFoodSearchRanksPrefixAndFavorites() {

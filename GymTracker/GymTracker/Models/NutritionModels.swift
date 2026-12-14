@@ -48,10 +48,14 @@ final class FoodItem {
     /// Getränk oder nahezu kalorienfrei (Wasser, Tee, Light-Getränke) → kann als Wasser zählen.
     var canCountAsWater: Bool { !isCreatine && (isLiquid || kcalPer100g <= 5) }
 
-    /// Vorschlag beim Eintragen: zuletzt gewählter Modus, sonst Wasser für kalorienfreie Getränke.
+    /// Vorschlag beim Eintragen: Getränke zählen immer auch zum Wasser (v1.8, Wunsch des Nutzers) –
+    /// kalorienfreie nur als Wasser, alle anderen als „Beides“. Gemerkt wird nur Wasser/Beides;
+    /// ein früher gespeichertes „Essen“ (alter Standard) wird bei Getränken ignoriert.
     var suggestedDrinkMode: DrinkMode {
-        if let mode = DrinkMode(rawValue: drinkModeRaw), canCountAsWater || mode == .food { return mode }
-        return isLiquid && kcalPer100g <= 5 ? .water : .food
+        guard canCountAsWater else { return .food }
+        if let mode = DrinkMode(rawValue: drinkModeRaw), mode != .food { return mode }
+        guard isLiquid else { return .food }
+        return kcalPer100g <= 5 ? .water : .both
     }
 }
 

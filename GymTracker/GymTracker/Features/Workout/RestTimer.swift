@@ -8,6 +8,12 @@ import UserNotifications
 final class RestTimer {
     private(set) var endDate: Date?
     private(set) var total: TimeInterval = 0
+    /// Warum diese Pause (z. B. „Schwere Grundübung …“).
+    private(set) var reason = ""
+    /// Was danach kommt (z. B. „Bankdrücken · Satz 3 · 80 kg × 8“).
+    private(set) var next: String?
+    /// Großer türkiser Bildschirm (false = kleine Leiste unten, um z. B. Gewichte zu ändern).
+    var isMinimized = false
     private static let notificationID = "rest-timer"
 
     var isRunning: Bool { endDate != nil }
@@ -22,8 +28,11 @@ final class RestTimer {
         return 1 - remaining(at: date) / total
     }
 
-    func start(seconds: Int) {
+    func start(seconds: Int, reason: String = "", next: String? = nil) {
         guard seconds > 0 else { return }
+        self.reason = reason
+        self.next = next
+        isMinimized = false
         total = TimeInterval(seconds)
         endDate = Date().addingTimeInterval(total)
         scheduleNotification()

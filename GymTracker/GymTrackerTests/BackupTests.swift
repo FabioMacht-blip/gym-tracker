@@ -108,9 +108,12 @@ final class BackupTests: XCTestCase {
 
         let juice = FoodItem(name: "Orangensaft", kcal: 45, protein: 0.7, carbs: 10, fat: 0.1)
         juice.isLiquid = true
-        XCTAssertEqual(juice.suggestedDrinkMode, .food)
-        juice.drinkModeRaw = DrinkMode.both.rawValue
+        // v1.8: Getränke mit Kalorien zählen standardmäßig auch als Wasser.
         XCTAssertEqual(juice.suggestedDrinkMode, .both)
+        juice.drinkModeRaw = DrinkMode.food.rawValue
+        XCTAssertEqual(juice.suggestedDrinkMode, .both)
+        juice.drinkModeRaw = DrinkMode.water.rawValue
+        XCTAssertEqual(juice.suggestedDrinkMode, .water)
 
         let bread = FoodItem(name: "Brot", kcal: 250, protein: 8, carbs: 48, fat: 2)
         XCTAssertFalse(bread.canCountAsWater)

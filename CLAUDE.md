@@ -97,7 +97,7 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
 
 ## Launch-Argumente (für Screenshots/Tests)
 
-`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health|bewertung|creatin` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite, bewertung = Mengen-Ansicht „Schoko-Müsli“ mit Muskelaufbau-Bewertung, Tipps und Drehrad, creatin = Heute bei der Creatin-Karte, plaene = „Meine Pläne“, ablauf = Heute mit Ablauf-Warnung (App läuft in 20 h ab), aufwaermen = Oberkörper A frisch gestartet mit Scheiben/Aufwärmsätzen/Notiz, deload = Heute mit Deload-Vorschlag),
+`-demoData` (In-Memory-Store mit Beispieldaten), `-initialTab heute|training|ernaehrung|fortschritt|profil|showcase|schnell|essen|live|einrichtung|koerper|abzeichen|galerie|rueckblick|uebung|rekorde|muskel|ernaehrungsverlauf|verlauf|check|koerperverlauf|foto|health|bewertung|creatin` (schnell = „+“-Blatt, essen = Lebensmittelsuche, live = laufendes Training, einrichtung = Erststart-Assistent, koerper = 3D-Körper im Vollbild, abzeichen = Abzeichen-Feier, galerie = alle Abzeichen, rueckblick = Monatsrückblick, uebung = Verlauf Bankdrücken, rekorde = Übungen & Rekorde, muskel = Detailseite Brust, ernaehrungsverlauf = Ernährung im Rückblick, verlauf = Aktivitäten-Verlauf, check = Gesundheits-Check, koerperverlauf = Körper-Verlauf mit 3D-Körper, foto = Foto-Modus mit Beispiel-Etikett, health = Apple-Health-Seite, bewertung = Mengen-Ansicht „Schoko-Müsli“ mit Muskelaufbau-Bewertung, Tipps und Drehrad, creatin = Heute bei der Creatin-Karte, plaene = „Meine Pläne“, ablauf = Heute mit Ablauf-Warnung (App läuft in 20 h ab), aufwaermen = Oberkörper A frisch gestartet mit Scheiben/Aufwärmsätzen/Notiz, deload = Heute mit Deload-Vorschlag, pause = türkiser Pausen-Bildschirm nach dem ersten Satz, auswaerts = „Döner Kebab“ schätzen (Spanne, Extra-Soße, Handregeln), abschluss = Training komplett abgehakt → Zusammenfassung mit Statistik, statistik = Trainings-Statistik),
 `-appearance dark|light|system`, `-scrollToBottom YES`.
 
 ## Phasenplan (angepasst)
@@ -216,3 +216,21 @@ TestApp/                    Alte Test-App (Health/Watch-Machbarkeit), nicht weit
     (`DesignSystem/Components/Illustration.swift`, immer auf dunkler Kachel `Theme.illustrationTile`, weil die Bilder für dunklen Grund gemacht sind).
     `FoodIllustration` ordnet Lebensmittel per Name zu (getestet in `IllustrationTests`). Eingesetzt: Lebensmittel-Zeilen, Einträge, gespeicherte
     Mahlzeiten, Wasser-/Creatin-/Health-Karte, Abzeichen-Kategorien (`Badge.Category.illustration`), Einrichtung „Wo trainierst du?“.
+19. ✅ (v1.8) Wünsche aus dem Alltag:
+    - Pause: `Support/RestAdvisor.swift` (getestet in `RestAdvisorTests`): Standard 2:00 (`@AppStorage(restBaseSeconds)`), angepasst
+      (schwere Grundübung bis 6 Wdh. +1 min, Isolation −30 s, ab 15 Wdh. −45 s, Halteübung −30 s, Deload −30 s; 45 s–5 min). Automatik abschaltbar
+      (`restAutoAdjust`, dann Pause aus dem Plan). Profil › „Pause zwischen Sätzen“. Nach jedem Satz `RestOverlay` im Vollbild in `Theme.rest` (Türkis):
+      „Zeit für eine Pause“, Countdown-Ring, Grund, „Als Nächstes“, ±15 s, Überspringen, Verkleinern → `RestTimerBar` (Antippen = wieder groß).
+    - Getränke: `FoodItem.suggestedDrinkMode` – Getränke mit Kalorien standardmäßig „Beides“ (Essen + Wasser), gespeichertes „Essen“ wird bei Getränken ignoriert.
+      Open Food Facts erkennt Getränke zusätzlich über `product_quantity_unit`, `categories_tags` (ohne Pulver) und den Namen (`looksLikeDrink`);
+      Mengen wie „6 x 0,5 l“. Früher gescannte Produkte werden im Hintergrund nachgeprüft; Mengen-Ansicht: „Das ist ein Getränk“.
+    - Auswärts essen: `Support/EatingOut.swift` (getestet in `EatingOutTests`): ~75 Restaurant-Gerichte in 9 Küchen (Durchschnitt pro Portion,
+      kcal passt zu Makros ±12 %), Portion Hälfte/Klein/Normal/Groß, Extras (Soße, Pommes, Brot, Nachtisch), Spanne ±20 % (fettig ±30 %, Getränke ±10 %),
+      Handregeln. Angelegt als `FoodItem` mit Marke „Auswärts (geschätzt)“. Ansichten `EatingOutView`/`EatingOutDishView`; Einstieg: Essen hinzufügen ›
+      „Auswärts gegessen“ und im Foto-Modus „Im Restaurant gegessen?“ (passende Gerichte zum Foto-Vorschlag).
+    - Statistik: `Support/WorkoutStats.swift` (getestet in `WorkoutStatsTests`): `SessionLog` hat neu `duration` + `restTimes` (Abstände 15 s–10 min).
+      `WorkoutStatsEngine.stats` vergleicht jede Übung mit dem letzten Training, das sie enthielt (1RM bzw. Wdh./Sekunden, ±1 % = gleich),
+      Muskelverteilung (Sätze je Gruppe), Volumen je Übung, Ø Satzabstand, kg/min. `overview`: besser/schwächer je Training, Wochen, Wochentage, Highlights.
+      Ansichten (`Features/Progress/WorkoutStatsViews.swift`): `SessionStatsSection` (in der Zusammenfassung nach dem Training und `SessionStatsView`
+      aus den Trainingsdetails), `StatsOverviewView` (Fortschritt › „Trainings-Statistik“, Training › Verlauf › „Statistik“) mit Kreis-, Balken-
+      und Liniendiagrammen.

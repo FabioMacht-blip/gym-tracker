@@ -39,6 +39,7 @@ struct FoodAmountView: View {
                 header
                 if food.isCreatine { creatineCard }
                 if showsDrinkMode { drinkModeCard }
+                if entry == nil, food.isCustom, !food.canCountAsWater, !food.isCreatine { markAsDrinkButton }
                 amountCard
                 if countsFood {
                     if food.isCreatine {
@@ -98,6 +99,10 @@ struct FoodAmountView: View {
             }
         }
         .onAppear(perform: load)
+        .onChange(of: food.isLiquid) { _, liquid in
+            // Nachträglich als Getränk erkannt (Scanner frischt im Hintergrund auf).
+            if liquid, entry == nil { drinkMode = food.suggestedDrinkMode }
+        }
     }
 
     // MARK: Teile
@@ -402,6 +407,23 @@ struct FoodAmountView: View {
         case .water: return "Zum Wasser hinzufügen"
         case .both: return "Eintragen + Wasser"
         }
+    }
+
+    /// Für Produkte, die nicht als Getränk erkannt wurden (z. B. früher gescannt).
+    private var markAsDrinkButton: some View {
+        Button {
+            Haptics.selection()
+            withAnimation(.snappy) {
+                food.isLiquid = true
+                drinkMode = food.kcalPer100g <= 5 ? .water : .both
+                amount = food.servingGrams ?? 500
+            }
+            if food.modelContext != nil { try? context.save() }
+        } label: {
+            Label("Das ist ein Getränk – auch zum Wasser zählen", systemImage: "drop.fill")
+                .font(.subheadline.weight(.semibold))
+        }
+        .buttonStyle(SecondaryButtonStyle(tint: Theme.water))
     }
 
     /// Essen, Wasser oder beides – wird pro Produkt gemerkt.

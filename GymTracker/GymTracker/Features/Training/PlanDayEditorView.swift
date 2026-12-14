@@ -234,6 +234,13 @@ struct SessionDetailView: View {
                 }
                 LabeledContent("Volumen", value: Fmt.volume(session.volume))
                 LabeledContent("Sätze", value: "\(session.completedSets.count)")
+                NavigationLink {
+                    SessionStatsView(session: session)
+                } label: {
+                    Label("Statistik & Vergleich zum letzten Mal", systemImage: "chart.pie.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
             }
             .listRowBackground(Theme.card)
 

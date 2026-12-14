@@ -33,6 +33,13 @@ struct LiveWorkoutView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             } else {
                 workout
+                    .overlay {
+                        if timer.isRunning && !timer.isMinimized {
+                            RestOverlay(timer: timer)
+                                .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                        }
+                    }
+                    .animation(.easeInOut(duration: 0.3), value: timer.isRunning && !timer.isMinimized)
             }
         }
         .animation(.snappy, value: summary == nil)
@@ -76,7 +83,7 @@ struct LiveWorkoutView: View {
                     .buttonStyle(.primary)
                 }
                 .padding(.horizontal, Spacing.screen)
-                .padding(.bottom, timer.isRunning ? 120 : Spacing.xl)
+                .padding(.bottom, timer.isRunning && timer.isMinimized ? 120 : Spacing.xl)
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
@@ -106,14 +113,14 @@ struct LiveWorkoutView: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                if timer.isRunning {
+                if timer.isRunning && timer.isMinimized {
                     RestTimerBar(timer: timer)
                         .padding(.horizontal, Spacing.screen)
                         .padding(.bottom, Spacing.s)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: timer.isRunning)
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: timer.isRunning && timer.isMinimized)
             .confirmationDialog(finishTitle, isPresented: $showsFinishDialog, titleVisibility: .visible) {
                 if doneCount > 0 {
                     Button("Training abschließen") { finish() }
@@ -159,6 +166,24 @@ struct LiveWorkoutView: View {
             .onAppear {
                 loadHints()
                 if !DemoData.isEnabled { RestTimer.requestPermission() }
+                if UserDefaults.standard.string(forKey: "initialTab") == "abschluss", summary == nil {
+                    // Screenshot: alle Sätze erledigt (ca. 2:30 Abstand) → Zusammenfassung mit Statistik.
+                    let ordered = sets.sorted { ($0.exerciseOrder, $0.setNumber) < ($1.exerciseOrder, $1.setNumber) }
+                    for (index, set) in ordered.enumerated() {
+                        if set.weightKg == 0, set.exercise?.equipment != .bodyweight { set.weightKg = 40 }
+                        set.isDone = true
+                        set.completedAt = session.startDate.addingTimeInterval(Double(index + 1) * 150)
+                    }
+                    let end = session.startDate.addingTimeInterval(Double(ordered.count) * 150 + 240)
+                    summary = WorkoutService.finish(session, in: context, now: end)
+                }
+                if UserDefaults.standard.string(forKey: "initialTab") == "pause",
+                   let firstSet = sets.sorted(by: { ($0.exerciseOrder, $0.setNumber) < ($1.exerciseOrder, $1.setNumber) }).first {
+                    // Screenshot: erster Satz erledigt, türkise Pause läuft.
+                    firstSet.isDone = true
+                    firstSet.completedAt = Date()
+                    startRest(after: firstSet)
+                }
                 if UserDefaults.standard.string(forKey: "initialTab") == "aufwaermen", let first = orders.first {
                     // Screenshot: Aufwärmsätze der ersten Übung aufgeklappt, der erste erledigt.
                     openWarmups.insert(first)
@@ -528,11 +553,34 @@ struct LiveWorkoutView: View {
                 timer.stop()
                 showsFinishDialog = true
             } else {
-                timer.start(seconds: set.restSeconds)
+                startRest(after: set)
             }
         } else {
             Haptics.tap()
         }
+    }
+
+    /// Pause passend zur Übung (Standard 2 min) – oder wie im Plan eingestellt, wenn die Automatik aus ist.
+    private func startRest(after set: SetEntry) {
+        let base = RestAdvisor.base()
+        let advice: RestAdvisor.Advice
+        if RestAdvisor.isAuto(), let exercise = set.exercise {
+            advice = RestAdvisor.advice(isCompound: exercise.isCompound, isTimed: exercise.isTimed,
+                                        repMax: set.targetRepMax, isDeload: session.isDeload, base: base)
+        } else {
+            advice = RestAdvisor.Advice(seconds: set.restSeconds > 0 ? set.restSeconds : base, reason: "Pause laut Plan")
+        }
+        timer.start(seconds: advice.seconds, reason: advice.reason, next: nextSetText(after: set))
+    }
+
+    /// „Bankdrücken · Satz 3 · 80 kg × 8“ für den nächsten offenen Satz.
+    private func nextSetText(after set: SetEntry) -> String? {
+        let ordered = sets.sorted { ($0.exerciseOrder, $0.setNumber) < ($1.exerciseOrder, $1.setNumber) }
+        let open = ordered.filter { !$0.isDone }
+        let after = open.first { ($0.exerciseOrder, $0.setNumber) > (set.exerciseOrder, set.setNumber) }
+        guard let next = after ?? open.first, let exercise = next.exercise else { return nil }
+        let load = exercise.isTimed ? "\(next.reps) s" : (next.weightKg > 0 ? "\(Fmt.weight(next.weightKg)) kg × \(next.reps)" : "\(next.reps) Wdh.")
+        return "\(exercise.name) · Satz \(next.setNumber) · \(load)"
     }
 
     private func loadHints() {
@@ -656,6 +704,13 @@ struct RestTimerBar: View {
                         .foregroundStyle(remaining <= 0 ? Theme.accent : Theme.textPrimary)
                         .monospacedDigit()
                 }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    Haptics.tap()
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { timer.isMinimized = false }
+                }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Pause groß anzeigen")
                 Spacer()
                 timerButton("−15") { timer.add(-15) }
                 timerButton("+15") { timer.add(15) }

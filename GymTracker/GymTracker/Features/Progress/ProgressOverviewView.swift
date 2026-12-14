@@ -38,6 +38,8 @@ struct ProgressOverviewView: View {
                         StatTile(icon: "scalemass.fill", title: "Gesamtvolumen", value: Fmt.volume(model.totalVolume), tint: Theme.accent2, surface: Theme.lavender)
                     }
 
+                    statsCard
+
                     TrendsCard(trends: TrendEngine.trends(snapshot.input))
                     recordsCard(histories)
                     coachCard(histories)
@@ -65,6 +67,7 @@ struct ProgressOverviewView: View {
                 case .muscle(let muscle): MuscleDetailView(muscle: muscle)
                 case .nutrition: NutritionHistoryView()
                 case .bodyProgress: BodyProgressView()
+                case .stats: StatsOverviewView()
                 }
             }
             .fullScreenCover(item: $recap) { recap in
@@ -78,6 +81,39 @@ struct ProgressOverviewView: View {
             }
             .defaultScrollAnchor(ScreenshotMode.scrollToBottom ? .bottom : .top)
         }
+    }
+
+    // MARK: Statistik
+
+    private var statsCard: some View {
+        Button {
+            Haptics.tap()
+            route = .stats
+        } label: {
+            HStack(spacing: Spacing.m) {
+                Image(systemName: "chart.pie.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Theme.accent2)
+                    .frame(width: 48, height: 48)
+                    .background(Circle().fill(Theme.accent2.opacity(0.15)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Trainings-Statistik")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("Besser oder schwächer als zuvor? Alle Trainings mit Diagrammen.")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .card()
     }
 
     // MARK: Volumen
@@ -624,6 +660,7 @@ enum ProgressRoute: Hashable {
     case muscle(Muscle)
     case nutrition
     case bodyProgress
+    case stats
 
     static var launch: ProgressRoute? {
         switch UserDefaults.standard.string(forKey: "initialTab") {
@@ -632,6 +669,7 @@ enum ProgressRoute: Hashable {
         case "muskel": .muscle(.chest)
         case "ernaehrungsverlauf": .nutrition
         case "koerperverlauf": .bodyProgress
+        case "statistik": .stats
         default: nil
         }
     }

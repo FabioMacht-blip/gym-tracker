@@ -11,6 +11,8 @@ struct ProfileView: View {
     @AppStorage(Reminders.Key.trainingMinute) private var reminderMinute = 30
     @AppStorage(Reminders.Key.streak) private var streakReminder = true
     @AppStorage(Reminders.Key.recap) private var recapReminder = true
+    @AppStorage(RestAdvisor.baseKey) private var restBase = RestAdvisor.standard
+    @AppStorage(RestAdvisor.autoKey) private var restAuto = true
 
     private var reminderTime: Binding<Date> {
         Binding {
@@ -89,6 +91,18 @@ struct ProfileView: View {
                 } footer: {
                     Text("Nur lokal auf deinem iPhone – an deinen Trainingstagen aus dem Plan.")
                 }
+
+                Section {
+                    Stepper("Standard-Pause: \(RestAdvisor.format(restBase)) min", value: $restBase, in: 60...240, step: 15)
+                    Toggle("An die Übung anpassen", isOn: $restAuto)
+                } header: {
+                    Text("Pause zwischen Sätzen")
+                } footer: {
+                    Text(restAuto
+                         ? "Grundübungen \(RestAdvisor.format(restBase)), schwere Grundübungen (bis 6 Wdh.) \(RestAdvisor.format(RestAdvisor.clamp(restBase + 60))), Isolationsübungen \(RestAdvisor.format(RestAdvisor.clamp(restBase - 30))). Nach jedem Satz wird der Bildschirm türkis."
+                         : "Jede Übung nutzt die Pause aus deinem Plan (Plan-Editor). Nach jedem Satz wird der Bildschirm türkis.")
+                }
+                .listRowBackground(Theme.card)
 
                 BackupSection()
 

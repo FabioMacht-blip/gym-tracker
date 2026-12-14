@@ -217,6 +217,16 @@ struct ScanFoodView: View {
         if let local = foods.first(where: { $0.barcode == code }) {
             phase = .scanning
             found = local
+            if !local.isLiquid, !local.isCreatine {
+                // Früher gescannt, aber nicht als Getränk erkannt? Im Hintergrund nachsehen (ältere Versionen
+                // kannten nur die Mengenangabe).
+                Task { @MainActor in
+                    if let product = try? await OpenFoodFacts.lookup(barcode: code), product.isLiquid {
+                        local.isLiquid = true
+                        try? context.save()
+                    }
+                }
+            }
             return
         }
 

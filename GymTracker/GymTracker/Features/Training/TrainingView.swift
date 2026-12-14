@@ -337,7 +337,19 @@ struct TrainingView: View {
 
     private var historyCard: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            SectionHeader(title: "Verlauf")
+            HStack {
+                SectionHeader(title: "Verlauf")
+                Spacer()
+                if !finishedSessions.isEmpty {
+                    NavigationLink {
+                        StatsOverviewView()
+                    } label: {
+                        Label("Statistik", systemImage: "chart.pie.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                    }
+                }
+            }
             if finishedSessions.isEmpty {
                 Text("Noch keine Trainings. Dein erstes Training erscheint hier.")
                     .font(.subheadline)
