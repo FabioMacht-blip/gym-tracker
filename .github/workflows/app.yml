@@ -13,7 +13,7 @@ on:
         description: "macOS-Runner (bei Engpässen wechseln)"
         default: macos-15-intel
         type: choice
-        options: [macos-15-intel, macos-15, macos-14]
+        options: [macos-15-intel, macos-15, macos-26]
 
 permissions:
   contents: write
